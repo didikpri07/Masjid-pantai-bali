@@ -2,7 +2,7 @@ export const SITE = {
   name: "Masjid Pantai Bali",
   officialName: "Masjid Raudhatul Jannah",
   foundation: "Yayasan Masjid Pantai Nusantara (YMPN)",
-  address: "Banjar Rening, Desa Cupel, Kecamatan Negara, Kabupaten Jembrana, Bali",
+  address: "Desa Cupel, Kec. Negara, Kabupaten Jembrana, Bali 82218",
   instagram: "https://www.instagram.com/masjidpantai.id/",
   instagramHandle: "@masjidpantai.id",
   kitabisa: "https://kitabisa.com/campaign/sedekahmasjidpantaibali",
@@ -215,7 +215,7 @@ export const CONTACT_SUBJECTS = [
 ];
 
 export const VISIT_INFO = [
-  { title: "Alamat", lines: ["Banjar Rening, Desa Cupel", "Kec. Negara, Kab. Jembrana, Bali"] },
+  { title: "Alamat", lines: ["Desa Cupel, Kec. Negara", "Kabupaten Jembrana, Bali 82218"] },
   { title: "Waktu kunjung", lines: ["Terbuka setiap hari untuk jamaah & pengunjung", "Manasik rombongan dengan reservasi"] },
   { title: "Rute", lines: ["±15 menit dari pusat Kota Negara", "±45 menit dari Pelabuhan Gilimanuk", "±3,5 jam dari Denpasar"] },
 ];
