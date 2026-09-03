@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Query, Request, Depends, status
+from fastapi import FastAPI, APIRouter, HTTPException, Query, Request, Response, Depends, status
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -30,6 +30,9 @@ JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_MINUTES = 60 * 12
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@example.com").lower()
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+ALLOWED_ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_ALLOWED_EMAILS", "").split(",") if e.strip()}
+ALLOWED_ADMIN_EMAILS.add(ADMIN_EMAIL)
+EMERGENT_SESSION_URL = "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data"
 
 
 def hash_password(password: str) -> str:
@@ -51,24 +54,43 @@ def create_access_token(user_id: str, email: str) -> str:
 
 
 async def get_current_admin(request: Request) -> dict:
+    token = None
     auth = request.headers.get("Authorization", "")
-    token = auth[7:] if auth.startswith("Bearer ") else None
+    if auth.startswith("Bearer "):
+        token = auth[7:]
+    if not token:
+        token = request.cookies.get("session_token") or request.cookies.get("access_token")
     if not token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sesi tidak ditemukan. Silakan login.")
+
+    user = None
+    # 1) JWT (email/password) path
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        if payload.get("type") != "access":
-            raise HTTPException(status_code=401, detail="Token tidak valid")
-        sub = payload.get("sub", "")
-        if not ObjectId.is_valid(sub):
-            raise HTTPException(status_code=401, detail="Token tidak valid")
-        user = await db.users.find_one({"_id": ObjectId(sub)})
+        if payload.get("type") == "access":
+            sub = payload.get("sub", "")
+            if ObjectId.is_valid(sub):
+                user = await db.users.find_one({"_id": ObjectId(sub)})
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Sesi telah berakhir. Silakan login kembali.")
     except jwt.InvalidTokenError:
-        raise HTTPException(status_code=401, detail="Token tidak valid")
+        user = None
+
+    # 2) Google session-token path
+    if user is None:
+        session = await db.user_sessions.find_one({"session_token": token})
+        if session:
+            expires_at = session.get("expires_at")
+            if isinstance(expires_at, str):
+                expires_at = datetime.fromisoformat(expires_at)
+            if expires_at and expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
+            if expires_at and expires_at < datetime.now(timezone.utc):
+                raise HTTPException(status_code=401, detail="Sesi telah berakhir. Silakan login kembali.")
+            user = await db.users.find_one({"email": session.get("email")})
+
     if not user or user.get("role") != "admin":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Akses ditolak")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sesi tidak valid. Silakan login.")
     user["_id"] = str(user["_id"])
     user.pop("password_hash", None)
     return user
@@ -253,7 +275,67 @@ async def login(payload: LoginRequest):
 
 @api_router.get("/auth/me")
 async def me(admin: dict = Depends(get_current_admin)):
-    return {"email": admin["email"], "name": admin.get("name", "Admin"), "role": admin.get("role", "admin")}
+    return {
+        "email": admin["email"],
+        "name": admin.get("name", "Admin"),
+        "role": admin.get("role", "admin"),
+        "picture": admin.get("picture"),
+        "provider": admin.get("auth_provider", "password"),
+    }
+
+
+@api_router.post("/auth/session")
+async def google_session(request: Request, response: Response):
+    session_id = request.headers.get("X-Session-ID")
+    if not session_id:
+        raise HTTPException(status_code=400, detail="Session ID tidak ditemukan")
+    try:
+        async with httpx.AsyncClient(timeout=12) as http:
+            r = await http.get(EMERGENT_SESSION_URL, headers={"X-Session-ID": session_id})
+            r.raise_for_status()
+            data = r.json()
+    except Exception as exc:
+        logger.warning("Emergent session-data failed: %s", exc)
+        raise HTTPException(status_code=401, detail="Verifikasi Google gagal. Silakan coba lagi.")
+
+    email = (data.get("email") or "").strip().lower()
+    if not email or email not in ALLOWED_ADMIN_EMAILS:
+        raise HTTPException(status_code=403, detail="Akun Google ini tidak memiliki akses admin.")
+
+    name = data.get("name") or "Admin"
+    picture = data.get("picture")
+    session_token = data["session_token"]
+
+    await db.users.update_one(
+        {"email": email},
+        {
+            "$set": {"email": email, "name": name, "role": "admin", "auth_provider": "google", "picture": picture},
+            "$setOnInsert": {"created_at": datetime.now(timezone.utc)},
+        },
+        upsert=True,
+    )
+    expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+    await db.user_sessions.update_one(
+        {"session_token": session_token},
+        {"$set": {"session_token": session_token, "email": email, "expires_at": expires_at, "created_at": datetime.now(timezone.utc)}},
+        upsert=True,
+    )
+    response.set_cookie("session_token", session_token, httponly=True, secure=True, samesite="none", max_age=7 * 24 * 3600, path="/")
+    return {"session_token": session_token, "user": {"email": email, "name": name, "role": "admin", "picture": picture, "provider": "google"}}
+
+
+@api_router.post("/auth/logout")
+async def logout(request: Request, response: Response):
+    token = None
+    auth = request.headers.get("Authorization", "")
+    if auth.startswith("Bearer "):
+        token = auth[7:]
+    if not token:
+        token = request.cookies.get("session_token")
+    if token:
+        await db.user_sessions.delete_one({"session_token": token})
+    response.delete_cookie("session_token", path="/")
+    return {"ok": True}
 
 
 # ---------------- Admin: contacts ----------------
@@ -370,6 +452,8 @@ async def seed_agenda():
 async def on_startup():
     try:
         await db.users.create_index("email", unique=True)
+        await db.user_sessions.create_index("session_token", unique=True)
+        await db.user_sessions.create_index("expires_at", expireAfterSeconds=0)
     except Exception as exc:
         logger.warning("Index creation skipped: %s", exc)
     await seed_admin()

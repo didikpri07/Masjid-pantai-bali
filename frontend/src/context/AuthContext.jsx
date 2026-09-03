@@ -9,6 +9,11 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     let active = true;
+    // If returning from Google OAuth, let AuthCallback exchange the session first.
+    if (window.location.hash?.includes("session_id=")) {
+      setReady(true);
+      return;
+    }
     const token = getToken();
     if (!token) {
       setReady(true);
@@ -34,12 +39,18 @@ export const AuthProvider = ({ children }) => {
     return data.user;
   }, []);
 
+  const applySession = useCallback((token, nextUser) => {
+    setToken(token);
+    setUser(nextUser);
+  }, []);
+
   const logout = useCallback(() => {
+    api.post("/auth/logout").catch(() => {});
     clearToken();
     setUser(null);
   }, []);
 
-  return <AuthContext.Provider value={{ user, ready, login, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, ready, login, logout, applySession }}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => useContext(AuthContext);
