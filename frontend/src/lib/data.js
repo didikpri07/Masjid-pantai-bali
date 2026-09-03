@@ -194,7 +194,7 @@ export const GALLERY = [
 
 export const DONATION = {
   bank: {
-    name: "Bank Syariah Mandiri",
+    name: "Bank Syariah Indonesia",
     number: "7500170071",
     holder: "Yayasan Masjid Pantai Nusantara",
     isSample: false,
