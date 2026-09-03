@@ -194,10 +194,10 @@ export const GALLERY = [
 
 export const DONATION = {
   bank: {
-    name: "Bank Syariah Indonesia (BSI)",
-    number: "7180 1961 00",
+    name: "Bank Syariah Mandiri",
+    number: "7500170071",
     holder: "Yayasan Masjid Pantai Nusantara",
-    isSample: true,
+    isSample: false,
   },
   uses: [
     { title: "Penyempurnaan bangunan", desc: "Menara, tata suara, dan pencahayaan masjid yang masih dalam tahap penyelesaian." },
