@@ -31,7 +31,7 @@ const RotatingBadge = () => (
         <path id="hero-circle" d="M100,100 m-72,0 a72,72 0 1,1 144,0 a72,72 0 1,1 -144,0" />
       </defs>
       <text className="fill-navy font-grotesk text-[15.5px] font-bold uppercase tracking-[0.28em]">
-        <textPath href="#hero-circle">Masjid Pantai Bali • Jembrana • Sejak 1961 •</textPath>
+        <textPath href="#hero-circle">Masjid Pantai Bali • Jembrana • 1961 •</textPath>
       </text>
     </svg>
     <div className="absolute inset-0 grid place-items-center">
