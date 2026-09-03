@@ -28,6 +28,7 @@ User choices: sections Hero, Tentang, Jadwal Sholat (otomatis wilayah Bali), Keg
 - Admin creds in `/app/memory/test_credentials.md`.
 
 ## Notes / Placeholders
+- Official brand logo added (2026-07): saved to `src/assets/logo-mpb.jpg` + `public/logo-mpb.jpg`, reusable `<Logo />` component (`src/components/Logo.jsx`) used in Nav, Footer, AdminLogin, AdminDashboard header; also set as browser favicon/apple-touch-icon in `public/index.html`. Replaced the old SVG placeholder mark.
 - Bank account number in `src/lib/data.js` (`DONATION.bank`) is a SAMPLE flagged in UI — must be replaced with official DKM account; set `isSample: false`.
 - No official QRIS image available; QR currently encodes the verified Kitabisa campaign URL.
 - WhatsApp number & opening hours unknown (not displayed).

@@ -1,6 +1,7 @@
 import { Instagram, ArrowUp } from "lucide-react";
 import { NAV_LINKS, SITE } from "@/lib/data";
 import { useScrollTo } from "@/hooks/useLenis";
+import { Logo } from "@/components/Logo";
 
 export const Footer = () => {
   const scrollTo = useScrollTo();
@@ -9,7 +10,10 @@ export const Footer = () => {
       <div className="mx-auto max-w-[1400px] px-6 pb-10 pt-20 lg:px-12">
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <p className="eyebrow text-gold">{SITE.officialName}</p>
+            <div className="flex items-center gap-4">
+              <Logo className="h-14 w-14 ring-2 ring-sand-50/20" />
+              <p className="eyebrow text-gold">{SITE.officialName}</p>
+            </div>
             <p className="mt-4 font-display text-4xl leading-[1.02] sm:text-5xl lg:text-6xl">
               Masjid <em className="text-gold">Pantai</em> Bali
             </p>

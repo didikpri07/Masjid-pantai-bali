@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Lock, LogIn } from "lucide-react";
+import { LogIn } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { formatApiError } from "@/lib/api";
+import { Logo } from "@/components/Logo";
 
 const GoogleIcon = () => (
   <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">
@@ -58,9 +59,7 @@ export default function AdminLogin() {
         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         className="relative w-full max-w-md rounded-[2rem] border border-white/10 bg-white/5 p-8 backdrop-blur-xl sm:p-10"
       >
-        <span className="grid h-12 w-12 place-items-center rounded-full bg-gold text-navy">
-          <Lock className="h-5 w-5" />
-        </span>
+        <Logo className="h-16 w-16 ring-2 ring-gold/40" />
         <p className="eyebrow mt-6 text-gold">Panel Pengurus</p>
         <h1 className="mt-2 font-display text-4xl leading-tight">
           Kelola <em className="text-gold">Pesan</em> & Agenda

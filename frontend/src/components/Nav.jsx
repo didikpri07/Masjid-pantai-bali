@@ -3,14 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X, HeartHandshake } from "lucide-react";
 import { NAV_LINKS, SITE } from "@/lib/data";
 import { useScrollTo } from "@/hooks/useLenis";
-
-const LogoMark = () => (
-  <svg viewBox="0 0 40 40" className="h-10 w-10" aria-hidden="true">
-    <circle cx="20" cy="20" r="19" className="fill-navy" />
-    <path d="M26 10.5a9.5 9.5 0 1 0 0 19 7.4 7.4 0 1 1 0-19z" className="fill-gold" />
-    <path d="M8 29c3-2.2 5-2.2 8 0s5 2.2 8 0 5-2.2 8 0" className="stroke-sand-50" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-  </svg>
-);
+import { Logo } from "@/components/Logo";
 
 export const Nav = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -41,7 +34,7 @@ export const Nav = () => {
     >
       <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 py-4 lg:px-12">
         <button onClick={() => go("#beranda")} className="flex items-center gap-3 text-left" data-testid="nav-logo">
-          <LogoMark />
+          <Logo />
           <span className="leading-tight">
             <span className="block font-display text-xl text-navy">{SITE.name}</span>
             <span className="eyebrow block text-[9px] text-teal">{SITE.officialName} · Jembrana</span>
