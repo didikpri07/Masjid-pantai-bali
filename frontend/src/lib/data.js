@@ -16,6 +16,7 @@ export const NAV_LINKS = [
   { href: "#tentang", label: "Tentang" },
   { href: "#jadwal", label: "Jadwal Sholat" },
   { href: "#program", label: "Program" },
+  { href: "#agenda", label: "Agenda" },
   { href: "#galeri", label: "Galeri" },
   { href: "#donasi", label: "Donasi" },
   { href: "#kontak", label: "Kontak" },

@@ -4,6 +4,7 @@ import { Marquee } from "@/components/Marquee";
 import { Manifesto } from "@/components/Manifesto";
 import { PrayerTimes } from "@/components/PrayerTimes";
 import { Programs } from "@/components/Programs";
+import { Agenda } from "@/components/Agenda";
 import { Gallery } from "@/components/Gallery";
 import { Donation } from "@/components/Donation";
 import { Contact } from "@/components/Contact";
@@ -18,6 +19,7 @@ export default function Home() {
       <Manifesto />
       <PrayerTimes />
       <Programs />
+      <Agenda />
       <Gallery />
       <Donation />
       <Contact />

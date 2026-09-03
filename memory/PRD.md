@@ -21,7 +21,10 @@ User choices: sections Hero, Tentang, Jadwal Sholat (otomatis wilayah Bali), Keg
 
 ## Implemented (2026-06)
 - Full landing page with kinetic hero (masked line reveal, parallax + 3D tilt), marquee, 4 numbered chapters, live prayer times + WITA clock + countdown + Hijri date, bento programs, filterable gallery with lightbox, donation card (copy rekening, QR → Kitabisa), contact form persisted to Mongo, Google Maps embed, footer.
-- Tested end-to-end (iteration_1: backend 100%, frontend 100%).
+- Public "Agenda Kegiatan" section (`/api/agenda`): 4 kajian rutin + 2 agenda tahunan (Festival Budaya, Manasik Haji) with highlight chips.
+- Admin panel (JWT email/password, Bearer token in localStorage) at `/admin` (login `/admin/login`): read/mark-read/delete contact messages; full CRUD for agenda items. Endpoints: `/api/auth/login`, `/api/auth/me`, admin-gated `/api/contact`, `/api/admin/contacts/{id}` (PATCH/DELETE), `/api/agenda` (POST/PUT/DELETE). Admin seeded from env idempotently.
+- Tested end-to-end: iteration_1 (public site) 100%; iteration_2 (auth+admin+agenda) 15/15 backend + frontend 100%.
+- Admin creds in `/app/memory/test_credentials.md`.
 
 ## Notes / Placeholders
 - Bank account number in `src/lib/data.js` (`DONATION.bank`) is a SAMPLE flagged in UI — must be replaced with official DKM account; set `isSample: false`.
