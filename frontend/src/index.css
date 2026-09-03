@@ -1,0 +1,135 @@
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
+@import url("https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@800,700,500&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --background: 36 50% 96%;
+        --foreground: 217 68% 14%;
+        --card: 0 0% 100%;
+        --card-foreground: 217 68% 14%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 217 68% 14%;
+        --primary: 213 72% 16%;
+        --primary-foreground: 36 50% 96%;
+        --secondary: 36 40% 92%;
+        --secondary-foreground: 213 72% 16%;
+        --muted: 36 40% 92%;
+        --muted-foreground: 215 16% 40%;
+        --accent: 35 71% 62%;
+        --accent-foreground: 213 72% 16%;
+        --destructive: 2 64% 58%;
+        --destructive-foreground: 0 0% 98%;
+        --border: 212 30% 86%;
+        --input: 212 30% 86%;
+        --ring: 35 71% 62%;
+        --radius: 1rem;
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+    html {
+        scroll-behavior: auto;
+    }
+    body {
+        @apply bg-sand-50 text-ink font-sans antialiased;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        overflow-x: hidden;
+    }
+    ::selection {
+        background: rgba(227, 168, 87, 0.45);
+        color: #0b2545;
+    }
+    ::-webkit-scrollbar {
+        width: 10px;
+    }
+    ::-webkit-scrollbar-track {
+        background: #faf6f0;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: #134074;
+        border-radius: 999px;
+        border: 2px solid #faf6f0;
+    }
+    body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 70;
+        pointer-events: none;
+        opacity: 0.05;
+        mix-blend-mode: multiply;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+}
+
+@layer components {
+    .eyebrow {
+        @apply font-grotesk text-[11px] sm:text-xs font-bold uppercase tracking-[0.22em];
+    }
+    .font-display em {
+        @apply italic text-azure;
+    }
+    .dark-surface .font-display em {
+        @apply text-gold;
+    }
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-full px-7 py-4 text-sm font-semibold transition-[transform,background-color,box-shadow,color] duration-300 ease-out will-change-transform;
+    }
+    .btn-primary {
+        @apply btn bg-navy text-sand-50 hover:-translate-y-0.5 hover:bg-azure hover:shadow-xl hover:shadow-navy/25 active:translate-y-0;
+    }
+    .btn-accent {
+        @apply btn bg-gold text-navy hover:-translate-y-0.5 hover:bg-amber hover:shadow-xl hover:shadow-amber/30 active:translate-y-0;
+    }
+    .btn-ghost {
+        @apply btn border border-navy/15 bg-transparent text-navy hover:border-navy hover:bg-navy hover:text-sand-50;
+    }
+    .btn-ghost-light {
+        @apply btn border border-sand-50/25 bg-transparent text-sand-50 hover:border-gold hover:bg-gold hover:text-navy;
+    }
+    .field {
+        @apply w-full rounded-2xl border border-navy/15 bg-white px-5 py-4 text-sm text-ink placeholder:text-slate-400 outline-none transition-[border-color,box-shadow] duration-300 focus:border-azure focus:ring-4 focus:ring-azure/10;
+    }
+    .glass {
+        @apply border border-white/40 bg-sand-50/70 backdrop-blur-xl;
+    }
+}
+
+@layer base {
+    [data-debug-wrapper="true"] {
+        display: contents !important;
+    }
+    [data-debug-wrapper="true"] > * {
+        margin-left: inherit;
+        margin-right: inherit;
+        margin-top: inherit;
+        margin-bottom: inherit;
+        padding-left: inherit;
+        padding-right: inherit;
+        padding-top: inherit;
+        padding-bottom: inherit;
+        column-gap: inherit;
+        row-gap: inherit;
+        gap: inherit;
+        border-left-width: inherit;
+        border-right-width: inherit;
+        border-top-width: inherit;
+        border-bottom-width: inherit;
+        border-left-style: inherit;
+        border-right-style: inherit;
+        border-top-style: inherit;
+        border-bottom-style: inherit;
+        border-left-color: inherit;
+        border-right-color: inherit;
+        border-top-color: inherit;
+        border-bottom-color: inherit;
+    }
+}

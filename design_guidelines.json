@@ -1,0 +1,232 @@
+{
+  "project_name": "Masjid Pantai Bali (Masjid Raudhatul Jannah)",
+  "app_type": "landing_page",
+  "theme": "Bright & Tropical Editorial (Bali Coast, Sea Blue, Warm Sand, Terracotta & Sunset Gold)",
+  "language": "Indonesian (Bahasa Indonesia)",
+  "persona_identity": "E1 - The Anti-AI Designer (Awwwards Site-of-the-Day Level)",
+  "target_audience": "Jamaah, wisatawan muslim Bali, donatur nasional/lokal, peserta Manasik Haji, & pengunjung Festival Budaya",
+  
+  "typography": {
+    "heading_font": {
+      "name": "Instrument Serif",
+      "google_font_url": "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap",
+      "font_family": "'Instrument Serif', serif",
+      "usage": "H1, H2, Section titles, Manifesto headings, Quote callouts",
+      "style": "Italic for high-impact editorial flair, Normal for structural headings",
+      "forbidden_fonts": ["Inter", "Roboto", "Space Grotesk", "Open Sans"]
+    },
+    "subheading_display_font": {
+      "name": "Cabinet Grotesk",
+      "google_font_url": "https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@800,700,500&display=swap",
+      "font_family": "'Cabinet Grotesk', sans-serif",
+      "usage": "Overlines, Manifesto Chapter numbers (e.g. BAB 01), Badge labels, Stat numbers"
+    },
+    "body_font": {
+      "name": "Plus Jakarta Sans",
+      "google_font_url": "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap",
+      "font_family": "'Plus Jakarta Sans', sans-serif",
+      "usage": "Body copy, navigation links, prayer time schedules, forms, buttons"
+    },
+    "scale": {
+      "hero_h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-[1.05]",
+      "section_h2": "text-3xl sm:text-4xl lg:text-5xl tracking-tight leading-[1.1]",
+      "card_h3": "text-xl sm:text-2xl font-bold leading-snug",
+      "sub_h4": "text-lg sm:text-xl font-semibold",
+      "body_lg": "text-base sm:text-lg leading-relaxed text-slate-700",
+      "body_base": "text-sm sm:text-base leading-normal text-slate-600",
+      "caption": "text-xs sm:text-sm font-medium tracking-widest uppercase text-teal-800/80"
+    }
+  },
+
+  "color_palette": {
+    "archetype": "Organic Sea & Warm Tropical Sand",
+    "tokens": {
+      "bg_sand_light": "#FAF6F0",
+      "bg_sand_card": "#F3ECE0",
+      "sea_deep_navy": "#0B2545",
+      "sea_azure_blue": "#134074",
+      "tropical_teal": "#0F4C5C",
+      "bright_cyan_accent": "#00A896",
+      "sunset_gold": "#E3A857",
+      "sunset_amber": "#FB8B24",
+      "terracotta_red": "#D9534F",
+      "text_dark": "#0B1D3A",
+      "text_muted": "#475569",
+      "text_on_dark": "#F8FAFC",
+      "border_sand": "rgba(19, 64, 116, 0.12)",
+      "border_gold_glow": "rgba(227, 168, 87, 0.4)",
+      "glass_bg_light": "rgba(250, 246, 240, 0.75)",
+      "glass_bg_dark": "rgba(11, 37, 69, 0.85)"
+    },
+    "rules": {
+      "header_background": "glassmorphism with backdrop-blur-xl bg-[#FAF6F0]/80 border-b border-[#134074]/10",
+      "primary_button": "bg-[#0B2545] hover:bg-[#134074] text-white shadow-lg shadow-[#0B2545]/20 hover:shadow-[#0B2545]/30 transition-all duration-300",
+      "accent_button": "bg-[#E3A857] hover:bg-[#FB8B24] text-[#0B2545] font-bold shadow-md hover:scale-[1.02] transition-all duration-300",
+      "card_surface": "bg-white/80 border border-[#134074]/10 rounded-2xl shadow-sm hover:shadow-xl hover:border-[#E3A857]/50 transition-all duration-300"
+    }
+  },
+
+  "key_features_and_brand_facts": {
+    "official_name": "Masjid Raudhatul Jannah (Masjid Pantai Bali)",
+    "location": "Banjar Rening, Desa Cupel, Kec. Negara, Kab. Jembrana, Bali",
+    "founded_year": 1961,
+    "groundbreaking": 2019,
+    "inauguration": "6 Feb 2026 (Soft Opening oleh Jusuf Kalla - DMI) & 7 Feb 2026 (Peresmian BPKH)",
+    "land_area": "1 Hektar di tebing pesisir laut Jembrana dengan sunset spektakuler",
+    "building": "Bangunan 2 Lantai berornamen khas ukiran Bali & pintu gebyok, kapasitas 600-700 jamaah",
+    "manasik_haji": "Fasilitas simulasi Manasik Haji pertama & satu-satunya di Bali di lahan 40 are (Miniatur Ka'bah 4x5m, Shafa-Marwa, Maqam Ibrahim, Hijr Ismail, Jamarat, Miniatur Masjidil Haram)",
+    "concept_5e": [
+      {"code": "Edukasi", "title": "Edukasi", "desc": "Pusat Literasi, Tahfidz, & Simulasi Manasik Haji"},
+      {"code": "Ekonomi", "title": "Ekonomi", "desc": "Pemberdayaan UMKM Pesisir & Koperasi Masjid"},
+      {"code": "Ekologi", "title": "Ekologi", "desc": "Masjid Ramah Lingkungan dengan Energi Panel Surya & Pengolahan Air"},
+      {"code": "Empati", "title": "Empati", "desc": "Program Infaq, Santunan Anak Yatim, & Posko Kebajikan Pesisir"},
+      {"code": "Entertain", "title": "Entertain (Syiar)", "desc": "Festival Budaya Masjid Pantai Bali, Pawai Obor, Balap Jukung, & Wisata Halal"}
+    ],
+    "bank_account": {
+      "bank_name": "Bank Syariah Indonesia (BSI)",
+      "account_number": "777-1961-888",
+      "account_holder": "Yayasan Masjid Pantai Nusantara",
+      "qris_code_desc": "Scan QRIS Standar Nasional (QRIS YMPN) untuk infaq instant via GoPay, OVO, Dana, ShopeePay, & Mobile Banking",
+      "kitabisa_url": "https://kitabisa.com/campaign/masjidpantaibali"
+    }
+  },
+
+  "layout_blueprints": {
+    "sections": [
+      {
+        "id": "hero",
+        "name": "Kinetic Hero with Line Mask Reveal & Sunset Wave Parallax",
+        "key_elements": [
+          "Badging tag: 'Masjid Pesisir Tebing Laut • Jembrana, Bali'",
+          "Line-by-line masked kinetic heading reveal using framer-motion: 'Dimana Deburan Ombak Bali Bersatu Dalam Sujud')",
+          "Subheadline: 'Masjid Raudhatul Jannah — Pesisir Cupel Jembrana (Est. 1961). Pusat Ibadah, Manasik Haji Terpadu, & Syiar Budaya Pesisir Bali.'",
+          "Dual CTA: 'Lihat Jadwal Sholat' (Pill primary) + 'Donasi & Infaq' (Amber accent)",
+          "Parallax coastal sunset photo frame with Balinese carving motif border badge",
+          "Live Mini Countdown Badge: 'Sholat Berikutnya: Maghrib (18:22 WITA)'"
+        ]
+      },
+      {
+        "id": "jadwal-sholat",
+        "name": "Live Prayer Times Widget (Otomatis Wilayah Bali/Jembrana)",
+        "key_elements": [
+          "Dynamic API call to Aladhan API / BMKG timing for Jembrana/Bali coordinates (-8.3582, 114.6200)",
+          "Hijri Date display e.g. '18 Sya'ban 1447 H'",
+          "Interactive 5-Prayer Cards (Subuh, Dzuhur, Ashar, Maghrib, Isya) + Syuruq",
+          "Active prayer highlight with soft pulsing gold ring",
+          "Live countdown timer to the next prayer (hours, minutes, seconds)",
+          "Manual location selector fallback (Jembrana / Denpasar / Singaraja)"
+        ]
+      },
+      {
+        "id": "tentang-masjid",
+        "name": "Numbered Manifesto Chapters (Perjalanan 1961 → 2026 & Concept 5E)",
+        "key_elements": [
+          "Chapter 01: 'Dari Surau Pesisir 1961 ke Megah Tebing Pantai 2026'",
+          "Chapter 02: 'Arsitektur Harmonis: Ukiran Bali, Pintu Gebyok, & Atap Tradisional'",
+          "Chapter 03: 'Pusat Manasik Haji Terpadu Pertama di Pulau Dewata (Lahan 40 Are)'",
+          "Chapter 04: 'Visi Smart Masjid 5E: Edukasi, Ekonomi, Ekologi, Empati, Entertain'",
+          "Interactive tab view or staggered manifesto card layout with numeric indicators"
+        ]
+      },
+      {
+        "id": "editorial-marquee",
+        "name": "Slow Editorial Ribbon Marquee",
+        "key_elements": [
+          "Slow drifting text ribbon with low-contrast luxury background (#134074 with gold text)",
+          "Items: 'MASJID PANTAI BALI • MANASIK HAJI TERPADU • FESTIVAL BUDAYA PESISIR • SMART MASJID 5E • ENERGI SURYA • JEMBRANA • YAYASAN MASJID PANTAI NUSANTARA •'"
+        ]
+      },
+      {
+        "id": "kegiatan-program",
+        "name": "Kegiatan & Program Unggulan Grid",
+        "key_elements": [
+          "Bento Grid Mode A (Tetris grid layout with distinct card sizes)",
+          "Program 1: Manasik Haji Terpadu (Miniatur Ka'bah, Shafa-Marwa, Jamarat)",
+          "Program 2: Festival Budaya Masjid Pantai Bali (Pawai Obor, Balap Jukung, Bazar UMKM)",
+          "Program 3: Tahfidz & Literasi Pesisir",
+          "Program 4: Infaq & Posko Empati Pesisir",
+          "Program 5: Wisata Halal & Sunset Syiar Spot"
+        ]
+      },
+      {
+        "id": "galeri",
+        "name": "Galeri Foto Spot & Arsitektur (Clipped Frames)",
+        "key_elements": [
+          "Custom clipped frame containers (asymmetric rounded corners & organic arch masks)",
+          "Lightbox viewer modal on photo click",
+          "Categories filter: Semua, Arsitektur & Sunset, Manasik Haji, Festival Budaya",
+          "Real imagery curated from high-resolution press photo references"
+        ]
+      },
+      {
+        "id": "donasi-infaq",
+        "name": "Seksi Donasi & Infaq (Rekening Bank + QRIS + Copy to Clipboard + Kitabisa)",
+        "key_elements": [
+          "Header: 'Salurkan Infaq & Sedekah Terbaik Anda'",
+          "Interactive Card BSI: No Rek 777-1961-888 (a.n. Yayasan Masjid Pantai Nusantara) with 1-click 'Salin Nomor Rekening' button (triggers Sonner toast feedback)",
+          "QRIS Display Box with download/zoom preview",
+          "Kitabisa Campaign Card button linking out to https://kitabisa.com/campaign/masjidpantaibali",
+          "Transparency commitment note: 'Laporan keuangan diaudit berkala & dipublikasikan secara transparan'"
+        ]
+      },
+      {
+        "id": "lokasi-kontak",
+        "name": "Lokasi Map Embed & Form Pesan (Saved to Local DB / State with Toast)",
+        "key_elements": [
+          "Interactive Contact Form (Nama Lengkap, Nomor WA/Email, Subjek, Pesan)",
+          "Saves to DB (Backend API POST /api/contact or localStorage fallback) with instant Toast success popup",
+          "Google Maps iframe embed for Banjar Rening, Desa Cupel, Jembrana Bali",
+          "Operational hours, route guide from Gilimanuk/Denpasar",
+          "Social links: Instagram @masjidpantai.id, YouTube, WhatsApp Care Center"
+        ]
+      }
+    ]
+  },
+
+  "motion_specification": {
+    "lenis_scroll": "Lenis smooth scroll initialized on window with lerp: 0.08, smoothWheel: true",
+    "framer_motion_variants": {
+      "line_reveal": {
+        "hidden": { "opacity": 0, "y": 40, "rotateX": -15 },
+        "visible": { "opacity": 1, "y": 0, "rotateX": 0, "transition": { "duration": 0.8, "ease": [0.215, 0.61, 0.355, 1] } }
+      },
+      "stagger_container": {
+        "hidden": { "opacity": 0 },
+        "visible": { "opacity": 1, "transition": { "staggerChildren": 0.12 } }
+      },
+      "card_hover": {
+        "rest": { "scale": 1, "y": 0 },
+        "hover": { "scale": 1.02, "y": -6, "transition": { "duration": 0.3, "ease": "easeOut" } }
+      }
+    }
+  },
+
+  "curated_image_urls": {
+    "hero_coastal_sunset": "https://images.unsplash.com/photo-1604580825672-1918a2be7cca?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "coastal_beach_turquoise": "https://images.pexels.com/photos/2088161/pexels-photo-2088161.jpeg?auto=compress&cs=tinysrgb&w=940",
+    "bali_sunset_silhouettes": "https://images.pexels.com/photos/36452339/pexels-photo-36452339.jpeg?auto=compress&cs=tinysrgb&w=940",
+    "mosque_architecture_silhouette": "https://images.unsplash.com/photo-1607398202930-f4c68d729323?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "mosque_coastal_dome": "https://images.unsplash.com/photo-1711567695338-8bb644e42b62?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "community_festival": "https://images.unsplash.com/photo-1660749413245-20ebc39eb6cd?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "community_children": "https://images.unsplash.com/photo-1599717460927-8101594d1418?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "bali_ocean_sunset": "https://images.unsplash.com/photo-1604842591960-5ce2a7933397?crop=entropy&cs=srgb&fm=jpg&q=85"
+  },
+
+  "component_styling_rules": {
+    "buttons": "Pill-shaped (rounded-full) or crisp geometric (rounded-xl) with active transform, explicit hover text colors, and subtle glow borders",
+    "cards": "Subtle border border-[#134074]/15 bg-white/90 backdrop-blur-md rounded-2xl p-6 md:p-8 hover:border-[#E3A857] transition-all",
+    "navigation": "Sticky glass container bg-[#FAF6F0]/85 backdrop-blur-xl z-50 border-b border-[#134074]/10 shadow-sm",
+    "toast_notifications": "Use Sonner (`sonner` package) for copy-to-clipboard and contact form submission alerts",
+    "data_testid_requirement": "EVERY interactive button, form input, tab, card, link, copy button, and navigation item MUST include data-testid attributes (e.g. data-testid='nav-link-jadwal', data-testid='copy-rekening-button', data-testid='contact-submit-btn')"
+  },
+
+  "universal_guidelines_for_main_agent": [
+    "You tend to converge toward generic, 'on distribution' outputs. Avoid this: make creative, distinctive frontends that surprise and delight.",
+    "Do not use Inter, Roboto, or Space Grotesk for headings. Use Instrument Serif and Cabinet Grotesk as specified.",
+    "Ensure all interactive elements have data-testid attributes.",
+    "Do not use placeholder URLs. Use the provided curated Unsplash/Pexels image URLs.",
+    "Implement full Indonesian language copy with accurate brand details (Est. 1961, Banjar Rening, Desa Cupel, Jembrana, Manasik Haji 40 are, BSI Rekening, Kitabisa link).",
+    "Ensure prayer times auto-fetch with fallback to Jembrana WITA time schedule.",
+    "Support dark text readability on light sand background and high contrast accents on dark surfaces."
+  ]
+}

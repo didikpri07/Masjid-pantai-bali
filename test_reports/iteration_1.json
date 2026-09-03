@@ -1,0 +1,30 @@
+{
+  "summary": "First iteration end-to-end testing for Masjid Pantai Bali landing page. Backend pytest suite (6 tests) covering /api/prayer-times (today, specific day, invalid day -> 400) and /api/contact (create+GET verify persistence, short-message 422, short-name 422) — all PASSED. Frontend Playwright test on public URL verified: hero headline+image+stats, hero-next-prayer chip, prayer section (hijri date '22 Rabiul Awal 1448 H', WITA clock ticking, exactly one active tile, next-prayer countdown visible), all 6 nav links smooth-scroll (Lenis), gallery filter reduces items 9->4 for 'manasik', lightbox open + prev/next + Escape close, donation copy-account-button toast 'Nomor rekening disalin' + button text 'Tersalin', Kitabisa link href+target correct, donation QR SVG present, contact form submit shows 'Pesan terkirim' toast and resets fields, short-message submit is HTML5-blocked, mobile viewport (390x844) toggle opens menu with 7 links and no horizontal overflow.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Hero (desktop 1920x1080)", "issues": ["Italic serif line 'dan umat bersujud.' — descenders (b, j) are visually clipped at the bottom of the headline block. Appears the line-height/overflow of the wrapping .clip element cuts off the italic descenders. Consider adding padding-bottom or increasing line-height on the animated line container."]},
+      {"screen": "Gallery/Contact dialogs", "issues": ["Radix DialogContent warning: 'Missing Description or aria-describedby' — add DialogDescription (or aria-describedby={undefined} suppress) for a11y on gallery lightbox and any other Dialog components."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/backend_test.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Cosmetic: fix headline descender clipping in Hero animated text (add pb-2 or overflow-visible / larger line-height on the clip mask).",
+    "A11y: attach DialogDescription (or aria-describedby) to shadcn Dialog usages (gallery lightbox at minimum) to remove console warnings."
+  ],
+  "critical_code_review_comments": [
+    "server.py: BaseDocument.from_mongo uses model_validate on raw dict with _id -> currently works because PyObjectId BeforeValidator coerces via str; fine.",
+    "In-memory _prayer_cache is fine for single-worker deployment but will diverge across workers; acceptable for landing page scale.",
+    "Contact list endpoint exposes all messages publicly (no auth) — intentional per spec but worth flagging: consider auth/admin gating before production.",
+    "CORS allow_origins defaults to '*' with allow_credentials=True — browsers reject this combination for credentialed requests; not blocking here (no cookies), but should be tightened in production."
+  ],
+  "updated_files": ["/app/backend/tests/backend_test.py", "/app/test_reports/iteration_1.json"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "N/A (no auth)",
+  "seed_data_creation": "Two TEST_-prefixed contact messages inserted via API during testing (TEST_Ujang and TEST_UI_User). Safe to leave or clean up.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "All spec-listed features verified working end-to-end on public URL. Backend pytest at /app/backend/tests/backend_test.py can be re-run for regression. Only remaining polish items are the hero descender clipping and Radix Dialog a11y warning — neither blocks functionality."
+}

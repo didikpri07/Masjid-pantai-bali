@@ -1,0 +1,34 @@
+# PRD — Masjid Pantai Bali Landing Page
+
+## Original Problem Statement
+"Build a landing page: Saya ingin membuat website untuk Masjid Pantai Bali."
+User choices: sections Hero, Tentang, Jadwal Sholat (otomatis wilayah Bali), Kegiatan/Program, Galeri, Donasi (info rekening/QRIS + cara berdonasi), Lokasi & Kontak with form saved to DB. Style: cerah & tropis (biru laut/pasir). Content sourced from press links (BPKH, detik, DMI, DT Peduli, Ruzka, Dinkesos Jembrana, Kitabisa).
+
+## Architecture
+- Frontend: React 19 (CRA/craco), Tailwind, framer-motion, Lenis smooth scroll, react-query, sonner, qrcode.react. Files: `src/pages/Home.jsx`, `src/components/{Nav,Hero,Marquee,Manifesto,PrayerTimes,Programs,Gallery,Donation,Contact,Footer,Reveal}.jsx`, `src/hooks/{useLenis,usePrayerTimes}.js`, `src/lib/data.js` (all copy/content), `public/images/*` (real press photos).
+- Backend: FastAPI `backend/server.py`
+  - `GET /api/prayer-times?day=YYYY-MM-DD` → proxies Aladhan (method 20 Kemenag, Desa Cupel coords, WITA), in-memory cache, static fallback.
+  - `POST /api/contact`, `GET /api/contact` → MongoDB `contact_messages` (BaseDocument/PyObjectId pattern).
+- Design tokens: sand #FAF6F0, navy #0B2545, azure #134074, teal #0F4C5C, gold #E3A857; fonts Instrument Serif / Cabinet Grotesk / Plus Jakarta Sans. Guidelines in `/app/design_guidelines.json`.
+
+## User Personas
+- Jamaah lokal & wisatawan Muslim (jadwal sholat, lokasi, kegiatan)
+- Donatur (rekening, QR, Kitabisa)
+- KBIH/sekolah/travel umrah (manasik haji, kunjungan rombongan via form)
+
+## Core Requirements (static)
+- Bahasa Indonesia, tropical bright design, real facts about Masjid Raudhatul Jannah (est. 1961, Desa Cupel, 1 ha, manasik 40 are, 5E concept, peresmian Feb 2026).
+
+## Implemented (2026-06)
+- Full landing page with kinetic hero (masked line reveal, parallax + 3D tilt), marquee, 4 numbered chapters, live prayer times + WITA clock + countdown + Hijri date, bento programs, filterable gallery with lightbox, donation card (copy rekening, QR → Kitabisa), contact form persisted to Mongo, Google Maps embed, footer.
+- Tested end-to-end (iteration_1: backend 100%, frontend 100%).
+
+## Notes / Placeholders
+- Bank account number in `src/lib/data.js` (`DONATION.bank`) is a SAMPLE flagged in UI — must be replaced with official DKM account; set `isSample: false`.
+- No official QRIS image available; QR currently encodes the verified Kitabisa campaign URL.
+- WhatsApp number & opening hours unknown (not displayed).
+
+## Backlog
+- P0: Replace bank account/QRIS with official data.
+- P1: Admin view for contact messages (currently public GET, no auth); WhatsApp CTA; agenda/kajian schedule section; news/press section.
+- P2: Multi-language (EN), monthly prayer schedule download, Instagram feed embed, donation progress bar.
