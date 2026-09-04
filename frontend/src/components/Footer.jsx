@@ -43,7 +43,19 @@ export const Footer = () => {
           </div>
         </div>
         <div className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-sand-50/10 pt-6 text-xs text-sand-50/50">
-          <p>© 2026 {SITE.name} · {SITE.foundation}</p>
+          <div className="space-y-1">
+            <p>© 2026 {SITE.name} · {SITE.foundation}</p>
+            <p className="text-sand-50/35" data-testid="footer-developer-credit">
+              Dikembangkan oleh{" "}
+              <a
+                href="mailto:didik.digital@gmail.com"
+                className="underline decoration-sand-50/20 underline-offset-2 transition-colors hover:text-gold"
+                data-testid="footer-developer-link"
+              >
+                Didik Digital
+              </a>
+            </p>
+          </div>
           <button onClick={() => scrollTo("#beranda")} className="inline-flex items-center gap-2 transition-colors hover:text-gold" data-testid="footer-back-to-top">
             Kembali ke atas <ArrowUp className="h-3.5 w-3.5" />
           </button>
