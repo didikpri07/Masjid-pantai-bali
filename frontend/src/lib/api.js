@@ -345,7 +345,7 @@ const sandboxAdapter = async (config) => {
     const email = (body?.email || "").toLowerCase().trim();
     const pass = body?.password || "";
     if (email && pass) {
-      if (pass !== "admin123" && pass !== "Admin123" && pass !== "admin") {
+      if (pass !== "MasjidPantai2026") {
         return fail("Kata sandi salah. Silakan periksa kembali.", 401);
       }
     }

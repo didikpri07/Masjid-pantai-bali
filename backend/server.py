@@ -224,7 +224,7 @@ JWT_SECRET = os.environ.get('JWT_SECRET', 'mpb-dev-secret-change-in-production-2
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_MINUTES = 60 * 12
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@masjidpantaibali.com").lower()
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "MasjidPantai2026")
 DEFAULT_ALLOWED_EMAILS = "admin@masjidpantaibali.com,didik.digital@gmail.com,didik@didikdigital.biz.id"
 ALLOWED_ADMIN_EMAILS = {
     e.strip().lower()
