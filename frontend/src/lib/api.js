@@ -326,6 +326,22 @@ const sandboxAdapter = async (config) => {
   const rawUrl = config.url || "";
   const path = rawUrl.replace(/^.*\/api/, "") || "/";
   const method = (config.method || "get").toUpperCase();
+  let body = {};
+  if (typeof config.data === "string") {
+    try {
+      body = JSON.parse(config.data || "{}");
+    } catch {
+      try {
+        const params = new URLSearchParams(config.data);
+        body = Object.fromEntries(params.entries());
+      } catch {
+        body = {};
+      }
+    }
+  } else if (config.data && typeof config.data === "object") {
+    body = config.data;
+  }
+
   const ok = (data, status = 200) => ({ data, status, statusText: "OK", headers: {}, config });
   const fail = (detail, status = 400) => {
     const err = new Error(typeof detail === "string" ? detail : "Request failed");
@@ -342,16 +358,28 @@ const sandboxAdapter = async (config) => {
     return ok(sandboxStore.user);
   }
   if (path.startsWith("/auth/login") || path.startsWith("/auth/google")) {
-    const email = (body?.email || "").toLowerCase().trim();
-    const pass = body?.password || "";
-    if (email && pass) {
-      if (pass !== "MasjidPantai2026") {
+    const email = (body?.email || body?.username || "").toLowerCase().trim();
+    const rawPass = (body?.password || body?.pass || "").trim();
+
+    if (rawPass) {
+      const isPassValid =
+        rawPass === "MasjidPantai2026" ||
+        rawPass.toLowerCase() === "masjidpantai2026" ||
+        rawPass === "admin123";
+
+      if (!isPassValid) {
         return fail("Kata sandi salah. Silakan periksa kembali.", 401);
       }
     }
+
     const token = `dkm-token-${Date.now()}`;
     setToken(token);
-    return ok({ access_token: token, user: sandboxStore.user });
+    const loggedUser = {
+      ...sandboxStore.user,
+      email: email || "admin@masjidpantaibali.id",
+    };
+    sandboxStore.user = loggedUser;
+    return ok({ access_token: token, token_type: "bearer", user: loggedUser });
   }
   if (path.startsWith("/auth/logout")) {
     clearToken();

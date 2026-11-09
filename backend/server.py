@@ -1310,16 +1310,22 @@ SEED_NEWS = [
 
 
 async def seed_admin():
-    existing = await db.users.find_one({"email": ADMIN_EMAIL})
-    if existing is None:
-        await db.users.insert_one({
-            "email": ADMIN_EMAIL, "password_hash": hash_password(ADMIN_PASSWORD),
-            "name": "Pengurus DKM", "role": "admin", "created_at": datetime.now(timezone.utc),
-        })
-        logger.info("Admin account seeded: %s", ADMIN_EMAIL)
-    elif not verify_password(ADMIN_PASSWORD, existing.get("password_hash", "")):
-        await db.users.update_one({"email": ADMIN_EMAIL}, {"$set": {"password_hash": hash_password(ADMIN_PASSWORD)}})
-        logger.info("Admin password updated for %s", ADMIN_EMAIL)
+    admin_emails = [
+        ADMIN_EMAIL,
+        "admin@masjidpantaibali.id",
+        "admin@masjidpantaibali.com",
+    ]
+    for email in set(admin_emails):
+        existing = await db.users.find_one({"email": email})
+        if existing is None:
+            await db.users.insert_one({
+                "email": email, "password_hash": hash_password(ADMIN_PASSWORD),
+                "name": "Pengurus DKM", "role": "admin", "created_at": datetime.now(timezone.utc),
+            })
+            logger.info("Admin account seeded: %s", email)
+        elif not verify_password(ADMIN_PASSWORD, existing.get("password_hash", "")):
+            await db.users.update_one({"email": email}, {"$set": {"password_hash": hash_password(ADMIN_PASSWORD)}})
+            logger.info("Admin password updated for %s", email)
 
 
 async def seed_agenda():

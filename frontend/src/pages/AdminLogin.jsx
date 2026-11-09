@@ -153,19 +153,22 @@ export default function AdminLogin() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@masjidpantaibali.com"
+              placeholder="admin@masjidpantaibali.id"
               className="mt-2 w-full rounded-2xl border border-white/15 bg-white/5 px-5 py-4 text-sm text-sand-50 placeholder:text-sand-50/40 outline-none transition-[border-color,box-shadow] duration-300 focus:border-gold focus:ring-4 focus:ring-gold/10"
               data-testid="admin-email-input"
             />
           </label>
           <label className="block">
-            <span className="eyebrow text-sand-50/60">Kata sandi</span>
+            <div className="flex items-center justify-between">
+              <span className="eyebrow text-sand-50/60">Kata sandi</span>
+              <span className="text-[11px] text-gold/90 font-medium">Password: MasjidPantai2026</span>
+            </div>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
+              placeholder="MasjidPantai2026"
               className="mt-2 w-full rounded-2xl border border-white/15 bg-white/5 px-5 py-4 text-sm text-sand-50 placeholder:text-sand-50/40 outline-none transition-[border-color,box-shadow] duration-300 focus:border-gold focus:ring-4 focus:ring-gold/10"
               data-testid="admin-password-input"
             />
