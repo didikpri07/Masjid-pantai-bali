@@ -19,9 +19,7 @@ export const isStandaloneMode = () => {
   return isSandboxedFrame() || !process.env.REACT_APP_BACKEND_URL;
 };
 
-const memStorage = {
-  [TOKEN_KEY]: isStandaloneMode() ? "preview-admin-token" : null,
-};
+const memStorage = {};
 
 export const getToken = () => {
   try {
@@ -328,15 +326,37 @@ const sandboxAdapter = async (config) => {
   const rawUrl = config.url || "";
   const path = rawUrl.replace(/^.*\/api/, "") || "/";
   const method = (config.method || "get").toUpperCase();
-  const body = typeof config.data === "string" ? JSON.parse(config.data || "{}") : config.data || {};
   const ok = (data, status = 200) => ({ data, status, statusText: "OK", headers: {}, config });
+  const fail = (detail, status = 400) => {
+    const err = new Error(typeof detail === "string" ? detail : "Request failed");
+    err.response = { data: { detail }, status, statusText: status === 401 ? "Unauthorized" : "Bad Request", config };
+    return Promise.reject(err);
+  };
 
   if (path.startsWith("/prayer-times")) return ok(sandboxStore.prayerTimes);
-  if (path.startsWith("/auth/me")) return ok(sandboxStore.user);
-  if (path.startsWith("/auth/login") || path.startsWith("/auth/google")) {
-    return ok({ access_token: "preview-admin-token", user: sandboxStore.user });
+  if (path.startsWith("/auth/me")) {
+    const currentToken = getToken();
+    if (!currentToken) {
+      return fail("Sesi tidak ditemukan atau belum masuk", 401);
+    }
+    return ok(sandboxStore.user);
   }
-  if (path.startsWith("/auth/logout")) return ok({ ok: true });
+  if (path.startsWith("/auth/login") || path.startsWith("/auth/google")) {
+    const email = (body?.email || "").toLowerCase().trim();
+    const pass = body?.password || "";
+    if (email && pass) {
+      if (pass !== "admin123" && pass !== "Admin123" && pass !== "admin") {
+        return fail("Kata sandi salah. Silakan periksa kembali.", 401);
+      }
+    }
+    const token = `dkm-token-${Date.now()}`;
+    setToken(token);
+    return ok({ access_token: token, user: sandboxStore.user });
+  }
+  if (path.startsWith("/auth/logout")) {
+    clearToken();
+    return ok({ ok: true });
+  }
 
   const handleCollection = (key, prefix) => {
     const idMatch = path.match(new RegExp(`^/${prefix}/([^/?#]+)`));
@@ -458,8 +478,8 @@ const handleFallbackError = async (error) => {
   if (error.config) {
     try {
       return await sandboxAdapter(error.config);
-    } catch {
-      return Promise.reject(error);
+    } catch (adapterError) {
+      return Promise.reject(adapterError || error);
     }
   }
   return Promise.reject(error);
