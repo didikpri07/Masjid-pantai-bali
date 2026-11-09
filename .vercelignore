@@ -1,0 +1,6 @@
+backend
+tests
+test_reports
+.emergent
+memory
+*.py

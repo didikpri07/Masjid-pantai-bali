@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
+  "framework": null,
   "buildCommand": "cd frontend && (corepack enable 2>/dev/null || true) && (npx --yes yarn install || yarn install) && (npx --yes yarn build || yarn build)",
   "outputDirectory": "frontend/build",
   "rewrites": [
