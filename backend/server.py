@@ -209,7 +209,9 @@ class LocalJsonDatabase:
 mongo_url = os.environ.get('MONGO_URL', '')
 db_name = os.environ.get('DB_NAME', 'masjid_pantai_bali')
 client: Optional[AsyncIOMotorClient] = None
-db: Any = LocalJsonDatabase(ROOT_DIR / ".local_db.json")
+DEFAULT_DB_FILE = Path("/tmp/.local_db.json") if os.environ.get("VERCEL") else (ROOT_DIR / ".local_db.json")
+LOCAL_DB_FILE = Path(os.environ.get("LOCAL_DB_PATH", DEFAULT_DB_FILE))
+db: Any = LocalJsonDatabase(LOCAL_DB_FILE)
 
 # ---------------- Auth config ----------------
 JWT_SECRET = os.environ.get('JWT_SECRET', 'mpb-dev-secret-change-in-production-2026')
@@ -1343,11 +1345,12 @@ async def on_startup():
             db = client[db_name]
             logger.info("Connected to MongoDB at %s (db=%s)", mongo_url, db_name)
         except Exception as exc:
-            logger.warning("MongoDB unreachable (%s), using persistent local JSON store at %s", exc, ROOT_DIR / ".local_db.json")
+            logger.warning("MongoDB unreachable (%s), using persistent local JSON store at %s", exc, LOCAL_DB_FILE)
             client = None
-            db = LocalJsonDatabase(ROOT_DIR / ".local_db.json")
+            db = LocalJsonDatabase(LOCAL_DB_FILE)
     else:
-        logger.info("MONGO_URL not set, using persistent local JSON store at %s", ROOT_DIR / ".local_db.json")
+        logger.info("MONGO_URL not set, using persistent local JSON store at %s", LOCAL_DB_FILE)
+        db = LocalJsonDatabase(LOCAL_DB_FILE)
 
     try:
         await db.users.create_index("email", unique=True)
