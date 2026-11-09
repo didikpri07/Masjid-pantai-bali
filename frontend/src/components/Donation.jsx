@@ -13,11 +13,10 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
 import { AnimatePresence, motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
-import { API } from "@/lib/api";
+import { api } from "@/lib/api";
 import { DONATION, DONATION_PROJECTS_FALLBACK, SITE, buildWhatsAppUrl } from "@/lib/data";
 import { Reveal, SectionHeading } from "@/components/Reveal";
 
@@ -38,12 +37,12 @@ export const Donation = () => {
 
   const { data: apiProjects } = useQuery({
     queryKey: ["donation-projects"],
-    queryFn: async () => (await axios.get(`${API}/donation-projects`)).data,
+    queryFn: async () => (await api.get("/donation-projects")).data,
     staleTime: 10 * 60 * 1000,
     retry: 1,
   });
 
-  const projects = (apiProjects?.length ? apiProjects : DONATION_PROJECTS_FALLBACK)
+  const projects = (Array.isArray(apiProjects) && apiProjects.length ? apiProjects : DONATION_PROJECTS_FALLBACK)
     .slice()
     .sort((a, b) => (a.order || 0) - (b.order || 0));
 

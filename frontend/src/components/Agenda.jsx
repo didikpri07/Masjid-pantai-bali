@@ -1,18 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
 import { CalendarDays, Sparkles, Clock } from "lucide-react";
 import { Reveal, SectionHeading } from "@/components/Reveal";
-import { API } from "@/lib/api";
+import { api } from "@/lib/api";
+import { AGENDA_FALLBACK } from "@/lib/data";
 
 export const Agenda = () => {
   const { data: items = [], isLoading } = useQuery({
     queryKey: ["agenda"],
-    queryFn: async () => (await axios.get(`${API}/agenda`)).data,
+    queryFn: async () => (await api.get("/agenda")).data,
     staleTime: 10 * 60 * 1000,
   });
 
-  const rutin = items.filter((i) => i.category === "rutin").sort((a, b) => a.order - b.order);
-  const tahunan = items.filter((i) => i.category === "tahunan").sort((a, b) => a.order - b.order);
+  const safeItems = Array.isArray(items) && items.length ? items : AGENDA_FALLBACK;
+  const rutin = safeItems.filter((i) => i.category === "rutin").sort((a, b) => a.order - b.order);
+  const tahunan = safeItems.filter((i) => i.category === "tahunan").sort((a, b) => a.order - b.order);
 
   return (
     <section id="agenda" className="relative bg-sand-100 py-28 lg:py-36" data-testid="agenda-section">

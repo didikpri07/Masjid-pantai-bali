@@ -9,6 +9,7 @@ import Home from "@/pages/Home";
 import AdminLogin from "@/pages/AdminLogin";
 import AdminDashboard from "@/pages/AdminDashboard";
 import AuthCallback from "@/pages/AuthCallback";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 const IS_SANDBOX = isSandboxedFrame();
 const RouterComponent = IS_SANDBOX ? MemoryRouter : BrowserRouter;
@@ -86,7 +87,9 @@ function App() {
       <RouterComponent>
         <AuthProvider>
           <LenisProvider>
-            <AppRoutes />
+            <ErrorBoundary>
+              <AppRoutes />
+            </ErrorBoundary>
           </LenisProvider>
         </AuthProvider>
         <Toaster position="bottom-right" richColors closeButton />

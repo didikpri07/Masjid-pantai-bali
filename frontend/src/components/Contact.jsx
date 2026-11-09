@@ -1,8 +1,7 @@
 import { useState } from "react";
-import axios from "axios";
 import { toast } from "sonner";
 import { Instagram, MapPin, Send, MessageCircle } from "lucide-react";
-import { API } from "@/lib/api";
+import { api } from "@/lib/api";
 import { CONTACT_SUBJECTS, SITE, VISIT_INFO, buildWhatsAppUrl } from "@/lib/data";
 import { Reveal, SectionHeading } from "@/components/Reveal";
 
@@ -17,7 +16,7 @@ export const Contact = () => {
     e.preventDefault();
     setSending(true);
     try {
-      await axios.post(`${API}/contact`, form);
+      await api.post("/contact", form);
       toast.success("Pesan terkirim", { description: "Terima kasih. Pengurus DKM akan menghubungi Anda secepatnya." });
       setForm(EMPTY);
     } catch (err) {

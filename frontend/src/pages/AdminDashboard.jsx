@@ -84,14 +84,15 @@ function MessagesTab() {
     onError: (e) => toast.error("Gagal menghapus", { description: formatApiError(e.response?.data?.detail) }),
   });
 
-  const unread = messages.filter((m) => !m.read).length;
+  const safeMessages = Array.isArray(messages) ? messages : [];
+  const unread = safeMessages.filter((m) => !m.read).length;
 
   if (isLoading) return <p className="text-sm text-slate-500" data-testid="messages-loading">Memuat pesan…</p>;
 
   return (
     <div data-testid="messages-tab">
       <div className="mb-6 flex items-center gap-3">
-        <p className="font-grotesk text-4xl font-extrabold text-navy" data-testid="messages-total">{messages.length}</p>
+        <p className="font-grotesk text-4xl font-extrabold text-navy" data-testid="messages-total">{safeMessages.length}</p>
         <p className="text-sm text-slate-500">
           total pesan
           {unread > 0 && <span className="ml-2 rounded-full bg-gold px-2.5 py-1 text-xs font-semibold text-navy" data-testid="messages-unread">{unread} belum dibaca</span>}
@@ -268,7 +269,7 @@ function AgendaTab() {
         <p className="mt-6 text-sm text-slate-500">Memuat agenda…</p>
       ) : (
         <div className="mt-6 space-y-4">
-          {items.map((it) => (
+          {(Array.isArray(items) ? items : []).map((it) => (
             <article key={it.id} className="rounded-3xl border border-navy/10 bg-white p-6" data-testid={`agenda-card-${it.id}`}>
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -335,7 +336,7 @@ function DonationProjectsTab() {
         <p className="mt-6 text-sm text-slate-500">Memuat program donasi…</p>
       ) : (
         <div className="mt-6 space-y-4">
-          {items.map((it) => (
+          {(Array.isArray(items) ? items : []).map((it) => (
             <article key={it.id} className="rounded-3xl border border-navy/10 bg-white p-6" data-testid={`admin-project-card-${it.id}`}>
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -487,7 +488,8 @@ function NewsTab() {
     queryFn: async () => (await api.get("/news")).data,
   });
 
-  const items = [...rawItems].sort(
+  const safeRaw = Array.isArray(rawItems) ? rawItems : [];
+  const items = safeRaw.slice().sort(
     (a, b) => (Number(a.order) || 1) - (Number(b.order) || 1) || new Date(b.created_at || 0) - new Date(a.created_at || 0)
   );
 

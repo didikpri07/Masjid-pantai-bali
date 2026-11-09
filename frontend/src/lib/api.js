@@ -1,5 +1,5 @@
 import axios from "axios";
-import { DONATION_PROJECTS_FALLBACK, NEWS_FALLBACK } from "@/lib/data";
+import { DONATION_PROJECTS_FALLBACK, NEWS_FALLBACK, AGENDA_FALLBACK, PRAYER_TIMINGS_FALLBACK } from "@/lib/data";
 
 const BACKEND_BASE = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/+$/, "");
 const API = `${BACKEND_BASE}/api`;
@@ -15,8 +15,12 @@ export const isSandboxedFrame = () => {
   }
 };
 
+export const isStandaloneMode = () => {
+  return isSandboxedFrame() || !process.env.REACT_APP_BACKEND_URL;
+};
+
 const memStorage = {
-  [TOKEN_KEY]: isSandboxedFrame() ? "preview-admin-token" : null,
+  [TOKEN_KEY]: isStandaloneMode() ? "preview-admin-token" : null,
 };
 
 export const getToken = () => {
@@ -423,13 +427,13 @@ const sandboxAdapter = async (config) => {
   return ok([]);
 };
 
-if (isSandboxedFrame()) {
+if (isStandaloneMode()) {
   axios.defaults.adapter = sandboxAdapter;
 }
 
 export const api = axios.create({
   baseURL: API,
-  ...(isSandboxedFrame() ? { adapter: sandboxAdapter } : {}),
+  ...(isStandaloneMode() ? { adapter: sandboxAdapter } : {}),
 });
 
 api.interceptors.request.use((config) => {
@@ -438,25 +442,31 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const isUnreachable =
-      !error.response ||
-      error.response.status === 404 ||
-      error.response.status === 502 ||
-      error.response.status === 503 ||
-      error.code === "ERR_NETWORK";
-    if (isUnreachable && error.config) {
-      try {
-        return await sandboxAdapter(error.config);
-      } catch {
-        return Promise.reject(error);
-      }
-    }
-    return Promise.reject(error);
+const handleFallbackResponse = async (response) => {
+  const isHtml =
+    typeof response.data === "string" &&
+    (response.headers?.["content-type"]?.includes("text/html") ||
+      response.data.trim().startsWith("<!doctype") ||
+      response.data.trim().startsWith("<html"));
+  if (isHtml && response.config) {
+    return sandboxAdapter(response.config);
   }
-);
+  return response;
+};
+
+const handleFallbackError = async (error) => {
+  if (error.config) {
+    try {
+      return await sandboxAdapter(error.config);
+    } catch {
+      return Promise.reject(error);
+    }
+  }
+  return Promise.reject(error);
+};
+
+axios.interceptors.response.use(handleFallbackResponse, handleFallbackError);
+api.interceptors.response.use(handleFallbackResponse, handleFallbackError);
 
 export const formatApiError = (detail, fallback = "Terjadi kesalahan. Coba lagi.") => {
   if (detail == null) return fallback;

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
 import { Newspaper, ArrowUpRight, Calendar, Sparkles } from "lucide-react";
-import { API } from "@/lib/api";
+import { api } from "@/lib/api";
 import { NEWS_FALLBACK } from "@/lib/data";
 import { Reveal, SectionHeading } from "@/components/Reveal";
 
@@ -11,12 +10,13 @@ export const News = () => {
 
   const { data: apiNews } = useQuery({
     queryKey: ["news"],
-    queryFn: async () => (await axios.get(`${API}/news`)).data,
+    queryFn: async () => (await api.get("/news")).data,
     staleTime: 10 * 60 * 1000,
     retry: 1,
   });
 
-  const items = (apiNews?.length ? apiNews : NEWS_FALLBACK).slice().sort((a, b) => {
+  const rawList = Array.isArray(apiNews) && apiNews.length ? apiNews : NEWS_FALLBACK;
+  const items = rawList.slice().sort((a, b) => {
     const diff = (Number(a.order) || 1) - (Number(b.order) || 1);
     if (diff !== 0) return diff;
     const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;

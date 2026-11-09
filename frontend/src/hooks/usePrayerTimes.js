@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
-import { API } from "@/lib/api";
+import { api } from "@/lib/api";
+import { PRAYER_TIMINGS_FALLBACK } from "@/lib/data";
 
 const MAIN_PRAYERS = ["subuh", "dzuhur", "ashar", "maghrib", "isya"];
 const pad = (n) => String(n).padStart(2, "0");
@@ -41,12 +41,12 @@ export const usePrayerTimes = () => {
   const now = useWitaClock();
   const query = useQuery({
     queryKey: ["prayer-times"],
-    queryFn: async () => (await axios.get(`${API}/prayer-times`)).data,
+    queryFn: async () => (await api.get("/prayer-times")).data,
     staleTime: 30 * 60 * 1000,
     retry: 1,
   });
 
-  const timings = query.data?.timings ?? [];
+  const timings = Array.isArray(query.data?.timings) ? query.data.timings : PRAYER_TIMINGS_FALLBACK;
   const main = timings.filter((t) => MAIN_PRAYERS.includes(t.key));
   let next = main.find((t) => toSec(t.time) > now.sec);
   let remaining = null;

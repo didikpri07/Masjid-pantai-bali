@@ -367,6 +367,73 @@ export const NEWS_FALLBACK = [
   },
 ];
 
+export const AGENDA_FALLBACK = [
+  {
+    id: "ag-1",
+    category: "rutin",
+    title: "Kajian Ba'da Maghrib & Tafsir Pesisir",
+    when: "Setiap Malam · Ba'da Maghrib",
+    description: "Kajian rutin Al-Qur'an, fiqih ibadah, dan adab keseharian bersama asatidz Jembrana.",
+    highlights: [],
+    order: 1,
+  },
+  {
+    id: "ag-2",
+    category: "rutin",
+    title: "TPQ, Tahfidz Anak Nelayan & Remaja Masjid",
+    when: "Senin – Jumat · 16.00 WITA",
+    description: "Pembelajaran Al-Qur'an dan hafalan juz 'amma di aula masjid lama.",
+    highlights: [],
+    order: 2,
+  },
+  {
+    id: "ag-3",
+    category: "rutin",
+    title: "Simulasi Manasik Haji & Umrah Terpadu",
+    when: "Sabtu & Ahad · Reservasi Rombongan",
+    description: "Praktik tawaf, sa'i, dan lontar jumrah di Bali Manasik Center seluas 40 are.",
+    highlights: [],
+    order: 3,
+  },
+  {
+    id: "ag-4",
+    category: "rutin",
+    title: "Subuh Berjamaah & Sedekah Pagi Pesisir",
+    when: "Setiap Ahad · 04.30 WITA",
+    description: "Sholat Subuh berjamaah dilanjutkan tausiyah pagi dan sarapan kebersamaan jamaah.",
+    highlights: [],
+    order: 4,
+  },
+  {
+    id: "ag-5",
+    category: "tahunan",
+    title: "Festival Budaya Masjid Pantai Bali",
+    when: "Agustus · Tahunan",
+    description: "Perayaan syiar budaya pesisir: pawai obor bersholawat, balap perahu layar jukung, dan bazar UMKM.",
+    highlights: ["Parade Perahu Layar", "Bazar UMKM Halal", "Pawai Obor", "Lomba Tahfidz"],
+    order: 1,
+  },
+  {
+    id: "ag-6",
+    category: "tahunan",
+    title: "Kemah Santri & Gebyar Hari Santri Pesisir",
+    when: "Oktober · Tahunan",
+    description: "Peringatan Hari Santri Nasional, peresmian wakaf produktif, dan bakti bersih pantai Cupel.",
+    highlights: ["Manasik Akbar", "Bakti Ekologi Pantai", "Santunan Pesisir"],
+    order: 2,
+  },
+];
+
+export const PRAYER_TIMINGS_FALLBACK = [
+  { key: "imsak", name: "Imsak", arabic: "إمساك", time: "04:19" },
+  { key: "subuh", name: "Subuh", arabic: "الفجر", time: "04:29" },
+  { key: "terbit", name: "Terbit", arabic: "الشروق", time: "05:45" },
+  { key: "dzuhur", name: "Dzuhur", arabic: "الظهر", time: "11:58" },
+  { key: "ashar", name: "Ashar", arabic: "العصر", time: "15:18" },
+  { key: "maghrib", name: "Maghrib", arabic: "المغرب", time: "18:11" },
+  { key: "isya", name: "Isya", arabic: "العشاء", time: "19:23" },
+];
+
 export const CONTACT_SUBJECTS = [
   "Informasi Umum",
   "Jadwal Manasik Haji",
