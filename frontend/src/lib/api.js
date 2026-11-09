@@ -438,6 +438,26 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const isUnreachable =
+      !error.response ||
+      error.response.status === 404 ||
+      error.response.status === 502 ||
+      error.response.status === 503 ||
+      error.code === "ERR_NETWORK";
+    if (isUnreachable && error.config) {
+      try {
+        return await sandboxAdapter(error.config);
+      } catch {
+        return Promise.reject(error);
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 export const formatApiError = (detail, fallback = "Terjadi kesalahan. Coba lagi.") => {
   if (detail == null) return fallback;
   if (typeof detail === "string") return detail;
