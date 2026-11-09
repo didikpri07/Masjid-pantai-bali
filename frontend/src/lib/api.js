@@ -1,13 +1,376 @@
 import axios from "axios";
+import { DONATION_PROJECTS_FALLBACK, NEWS_FALLBACK } from "@/lib/data";
 
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+const BACKEND_BASE = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/+$/, "");
+const API = `${BACKEND_BASE}/api`;
 const TOKEN_KEY = "mpb_admin_token";
 
-export const getToken = () => localStorage.getItem(TOKEN_KEY);
-export const setToken = (t) => localStorage.setItem(TOKEN_KEY, t);
-export const clearToken = () => localStorage.removeItem(TOKEN_KEY);
+export const isSandboxedFrame = () => {
+  try {
+    const p = window.location.protocol;
+    const o = window.location.origin;
+    return p === "about:" || p === "blob:" || p === "file:" || p === "data:" || o === "null";
+  } catch {
+    return true;
+  }
+};
 
-export const api = axios.create({ baseURL: API });
+const memStorage = {
+  [TOKEN_KEY]: isSandboxedFrame() ? "preview-admin-token" : null,
+};
+
+export const getToken = () => {
+  try {
+    return window.localStorage.getItem(TOKEN_KEY) || memStorage[TOKEN_KEY] || null;
+  } catch {
+    return memStorage[TOKEN_KEY] || null;
+  }
+};
+
+export const setToken = (t) => {
+  memStorage[TOKEN_KEY] = t;
+  try {
+    window.localStorage.setItem(TOKEN_KEY, t);
+  } catch {
+    // ignore in sandbox
+  }
+};
+
+export const clearToken = () => {
+  delete memStorage[TOKEN_KEY];
+  try {
+    window.localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // ignore in sandbox
+  }
+};
+
+const sandboxStore = {
+  prayerTimes: {
+    source: "aladhan",
+    date_readable: "Senin, 9 November 2026",
+    hijri: { day: "28", month: "Jumadil Awal", year: "1448", label: "28 Jumadil Awal 1448 H" },
+    timings: [
+      { key: "imsak", name: "Imsak", arabic: "إمساك", time: "04:19" },
+      { key: "subuh", name: "Subuh", arabic: "الفجر", time: "04:29" },
+      { key: "terbit", name: "Terbit", arabic: "الشروق", time: "05:45" },
+      { key: "dzuhur", name: "Dzuhur", arabic: "الظهر", time: "11:58" },
+      { key: "ashar", name: "Ashar", arabic: "العصر", time: "15:18" },
+      { key: "maghrib", name: "Maghrib", arabic: "المغرب", time: "18:11" },
+      { key: "isya", name: "Isya", arabic: "العشاء", time: "19:23" },
+    ],
+  },
+  agenda: [
+    {
+      id: "ag-1",
+      category: "rutin",
+      title: "Kajian Ba'da Maghrib & Tafsir Pesisir",
+      when: "Setiap Malam · Ba'da Maghrib",
+      description: "Kajian rutin Al-Qur'an, fiqih ibadah, dan adab keseharian bersama asatidz Jembrana.",
+      highlights: [],
+      order: 1,
+    },
+    {
+      id: "ag-2",
+      category: "rutin",
+      title: "TPQ, Tahfidz Anak Nelayan & Remaja Masjid",
+      when: "Senin – Jumat · 16.00 WITA",
+      description: "Pembelajaran Al-Qur'an dan hafalan juz 'amma di aula masjid lama.",
+      highlights: [],
+      order: 2,
+    },
+    {
+      id: "ag-3",
+      category: "rutin",
+      title: "Simulasi Manasik Haji & Umrah Terpadu",
+      when: "Sabtu & Ahad · Reservasi Rombongan",
+      description: "Praktik tawaf, sa'i, dan lontar jumrah di Bali Manasik Center seluas 40 are.",
+      highlights: [],
+      order: 3,
+    },
+    {
+      id: "ag-4",
+      category: "rutin",
+      title: "Subuh Berjamaah & Sedekah Pagi Pesisir",
+      when: "Setiap Ahad · 04.30 WITA",
+      description: "Sholat Subuh berjamaah dilanjutkan tausiyah pagi dan sarapan kebersamaan jamaah.",
+      highlights: [],
+      order: 4,
+    },
+    {
+      id: "ag-5",
+      category: "tahunan",
+      title: "Festival Budaya Masjid Pantai Bali",
+      when: "Agustus · Tahunan",
+      description: "Perayaan syiar budaya pesisir: pawai obor bersholawat, balap perahu layar jukung, dan bazar UMKM.",
+      highlights: ["Parade Perahu Layar", "Bazar UMKM Halal", "Pawai Obor", "Lomba Tahfidz"],
+      order: 1,
+    },
+    {
+      id: "ag-6",
+      category: "tahunan",
+      title: "Kemah Santri & Gebyar Hari Santri Pesisir",
+      when: "Oktober · Tahunan",
+      description: "Peringatan Hari Santri Nasional, peresmian wakaf produktif, dan bakti bersih pantai Cupel.",
+      highlights: ["Manasik Akbar", "Bakti Ekologi Pantai", "Santunan Pesisir"],
+      order: 2,
+    },
+  ],
+  donationProjects: DONATION_PROJECTS_FALLBACK.map((p) => ({ ...p })),
+  news: NEWS_FALLBACK.map((n) => ({ ...n })),
+  inquiries: [
+    {
+      id: "inq-1",
+      name: "H. Ahmad Fauzi (KBIH Al-Haramain)",
+      contact: "081234567890",
+      subject: "Jadwal Manasik Haji",
+      message: "Assalamualaikum, kami berencana membawa 120 jamaah calon haji untuk simulasi manasik di Bali Manasik Center bulan depan.",
+      read: false,
+      created_at: "2026-11-08T08:30:00Z",
+    },
+    {
+      id: "inq-2",
+      name: "Hj. Siti Rahmawati (Surabaya)",
+      contact: "081398765432",
+      subject: "Donasi & Konfirmasi Transfer",
+      message: "Alhamdulillah sudah transfer infaq penyelesaian menara ke rekening BSI Yayasan Masjid Pantai Nusantara. Mohon doa keberkahan.",
+      read: true,
+      created_at: "2026-11-07T14:15:00Z",
+    },
+  ],
+  user: {
+    id: "admin-preview",
+    email: "admin@masjidpantaibali.id",
+    name: "Pengurus DKM Masjid Pantai Bali",
+    role: "admin",
+  },
+};
+
+const OUTLET_MAP = {
+  "republika.co.id": "Republika",
+  "ameera.republika.co.id": "Republika",
+  "ruzka.republika.co.id": "Ruzka Republika",
+  "inilah.com": "Mozaik Inilah.com",
+  "mozaik.inilah.com": "Mozaik Inilah.com",
+  "bpkh.go.id": "BPKH RI",
+  "dmi.or.id": "Dewan Masjid Indonesia (DMI)",
+  "dtpeduli.org": "DT Peduli",
+  "detik.com": "Detik.com",
+  "kompas.com": "Kompas.com",
+  "antaranews.com": "ANTARA News",
+  "bali.antaranews.com": "ANTARA Bali",
+  "tribunnews.com": "Tribunnews",
+  "bali.tribunnews.com": "Tribun Bali",
+  "nu.or.id": "NU Online",
+  "liputan6.com": "Liputan6",
+  "cnnindonesia.com": "CNN Indonesia",
+  "tempo.co": "Tempo.co",
+  "kemenag.go.id": "Kementerian Agama RI",
+};
+
+const ID_MONTHS = [
+  "",
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+];
+
+const resolvePreviewImg = (p) => {
+  if (typeof window !== "undefined" && window.__MPB_IMG__ && window.__MPB_IMG__[p]) {
+    return window.__MPB_IMG__[p];
+  }
+  return p;
+};
+
+export const extractNewsFromUrl = (rawUrl, nextOrder = 1) => {
+  let url = (rawUrl || "").trim();
+  if (!url) throw new Error("URL artikel wajib diisi");
+  if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+
+  const cleanTarget = url.replace(/\/+$/, "").toLowerCase();
+  const matchedSeed = NEWS_FALLBACK.find((n) => (n.url || "").replace(/\/+$/, "").toLowerCase() === cleanTarget);
+  if (matchedSeed) {
+    return {
+      ...matchedSeed,
+      image: resolvePreviewImg(matchedSeed.image),
+      order: nextOrder,
+    };
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error("Format URL tidak valid");
+  }
+
+  const host = (parsed.hostname || "").toLowerCase().replace(/^www\./, "");
+  let outlet = OUTLET_MAP[host];
+  if (!outlet) {
+    const found = Object.entries(OUTLET_MAP).find(([dom]) => host.endsWith(dom));
+    outlet = found ? found[1] : (host.split(".")[0] || "Media Nasional").replace(/^./, (c) => c.toUpperCase());
+  }
+
+  const segments = (parsed.pathname || "")
+    .split("/")
+    .filter((s) => s && !/^\d+$/.test(s) && !["berita", "news", "read", "detail", "artikel", "publikasi", "siaran-pers", "kabar"].includes(s.toLowerCase()));
+  let slug = segments[segments.length - 1] || host;
+  slug = slug.replace(/\.(html?|php|aspx?)$/i, "").replace(/^(?:d-\d+|[a-z]*\d+[a-z0-9]*)-/i, "");
+  const acronyms = new Set(["bpkh", "dmi", "dt", "umkm", "ri", "nu", "bsi", "dkm", "tpq", "kbih", "jk"]);
+  const words = slug.split(/[-_]+/).filter(Boolean);
+  const title =
+    words.length >= 2
+      ? words.map((w) => (acronyms.has(w.toLowerCase()) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(" ")
+      : `Liputan ${outlet}: Perkembangan Wisata Religi Masjid Pantai Bali`;
+
+  let dateStr = "";
+  const dateMatch = url.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (dateMatch) {
+    const y = Number(dateMatch[1]);
+    const m = Number(dateMatch[2]);
+    const d = Number(dateMatch[3]);
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      dateStr = `${d} ${ID_MONTHS[m]} ${y}`;
+    }
+  }
+  if (!dateStr) {
+    const now = new Date();
+    dateStr = `${now.getDate()} ${ID_MONTHS[now.getMonth() + 1]} ${now.getFullYear()}`;
+  }
+
+  const blob = `${title} ${url}`.toLowerCase();
+  let category = "Liputan Media";
+  let rawImg = "/images/dtp-1.jpg";
+  if (/(sumur|wakaf|manasik|zamzam|kabah|haji|umrah)/.test(blob)) {
+    category = "Wakaf & Manasik";
+    rawImg = "/images/bpkh-3.jpg";
+  } else if (/(jusuf kalla|\bdmi\b|soft opening|resmikan|peresmian)/.test(blob)) {
+    category = "Peresmian";
+    rawImg = "/images/dmi-3.jpg";
+  } else if (/(bpkh|kemaslahatan|dana abadi)/.test(blob)) {
+    category = "Kemaslahatan BPKH";
+    rawImg = "/images/dtp-2.jpg";
+  } else if (/(ekonomi|syariah|halal|umkm|kuliner)/.test(blob)) {
+    category = "Ekonomi Syariah";
+    rawImg = "/images/ruzka-1.jpg";
+  } else if (/(pelabuhan|pengambengan|maritim|eco|pesisir|nelayan|pantai)/.test(blob)) {
+    category = "Eco-Maritime Masjid";
+    rawImg = "/images/bpkh-2.jpg";
+  } else if (/(dt peduli|kolaborasi|sinergi|festival)/.test(blob)) {
+    category = "Kolaborasi";
+    rawImg = "/images/dtp-1.jpg";
+  }
+
+  const excerpt = `Liputan ${outlet} mengenai "${title}" yang menyoroti kiprah Masjid Pantai Bali (Masjid Raudhatul Jannah Desa Cupel, Jembrana) sebagai pusat ibadah, manasik haji terpadu, dan pemberdayaan umat di pesisir Pulau Dewata.`;
+
+  return {
+    title,
+    outlet,
+    date: dateStr,
+    category,
+    excerpt,
+    url,
+    image: resolvePreviewImg(rawImg),
+    order: nextOrder,
+  };
+};
+
+const sandboxAdapter = async (config) => {
+  const rawUrl = config.url || "";
+  const path = rawUrl.replace(/^.*\/api/, "") || "/";
+  const method = (config.method || "get").toUpperCase();
+  const body = typeof config.data === "string" ? JSON.parse(config.data || "{}") : config.data || {};
+  const ok = (data, status = 200) => ({ data, status, statusText: "OK", headers: {}, config });
+
+  if (path.startsWith("/prayer-times")) return ok(sandboxStore.prayerTimes);
+  if (path.startsWith("/auth/me")) return ok(sandboxStore.user);
+  if (path.startsWith("/auth/login") || path.startsWith("/auth/google")) {
+    return ok({ access_token: "preview-admin-token", user: sandboxStore.user });
+  }
+  if (path.startsWith("/auth/logout")) return ok({ ok: true });
+
+  const handleCollection = (key, prefix) => {
+    const idMatch = path.match(new RegExp(`^/${prefix}/([^/?#]+)`));
+    const id = idMatch ? idMatch[1] : null;
+    if (method === "GET") return ok([...sandboxStore[key]]);
+    if (method === "POST") {
+      const created = { ...body, id: `${prefix}-${Date.now()}` };
+      sandboxStore[key] = [...sandboxStore[key], created];
+      return ok(created, 201);
+    }
+    if ((method === "PUT" || method === "PATCH") && id) {
+      let updated = null;
+      sandboxStore[key] = sandboxStore[key].map((item) => {
+        if (String(item.id) === String(id)) {
+          updated = { ...item, ...body, id: item.id };
+          return updated;
+        }
+        return item;
+      });
+      return ok(updated || { ...body, id });
+    }
+    if (method === "DELETE" && id) {
+      sandboxStore[key] = sandboxStore[key].filter((item) => String(item.id) !== String(id));
+      return ok({ ok: true });
+    }
+    return ok([]);
+  };
+
+  if (path.startsWith("/agenda")) return handleCollection("agenda", "agenda");
+  if (path.startsWith("/donation-projects")) return handleCollection("donationProjects", "donation-projects");
+  if (path.startsWith("/news/extract") && method === "POST") {
+    const extracted = extractNewsFromUrl(body.url, sandboxStore.news.length + 1);
+    return ok(extracted, 200);
+  }
+  if (path.startsWith("/news")) {
+    if (method === "POST" && body.url && (!body.title || !body.outlet || !body.excerpt || !body.date)) {
+      const extracted = extractNewsFromUrl(body.url, sandboxStore.news.length + 1);
+      const merged = {
+        ...extracted,
+        ...Object.fromEntries(Object.entries(body).filter(([, v]) => v !== "" && v != null)),
+        id: `news-${Date.now()}`,
+      };
+      sandboxStore.news = [...sandboxStore.news, merged];
+      return ok(merged, 201);
+    }
+    return handleCollection("news", "news");
+  }
+  if (path.startsWith("/admin/contacts")) return handleCollection("inquiries", "admin/contacts");
+  if (path.startsWith("/contact")) {
+    if (method === "GET") return ok([...sandboxStore.inquiries]);
+    if (method === "POST") {
+      const created = {
+        id: `inq-${Date.now()}`,
+        ...body,
+        read: false,
+        created_at: new Date().toISOString(),
+      };
+      sandboxStore.inquiries = [created, ...sandboxStore.inquiries];
+      return ok(created, 201);
+    }
+  }
+  if (path.startsWith("/inquiries")) return handleCollection("inquiries", "inquiries");
+
+  return ok([]);
+};
+
+if (isSandboxedFrame()) {
+  axios.defaults.adapter = sandboxAdapter;
+}
+
+export const api = axios.create({
+  baseURL: API,
+  ...(isSandboxedFrame() ? { adapter: sandboxAdapter } : {}),
+});
 
 api.interceptors.request.use((config) => {
   const token = getToken();

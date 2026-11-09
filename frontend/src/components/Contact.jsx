@@ -1,11 +1,11 @@
 import { useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
-import { Instagram, MapPin, Send } from "lucide-react";
-import { CONTACT_SUBJECTS, SITE, VISIT_INFO } from "@/lib/data";
+import { Instagram, MapPin, Send, MessageCircle } from "lucide-react";
+import { API } from "@/lib/api";
+import { CONTACT_SUBJECTS, SITE, VISIT_INFO, buildWhatsAppUrl } from "@/lib/data";
 import { Reveal, SectionHeading } from "@/components/Reveal";
 
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const EMPTY = { name: "", contact: "", subject: CONTACT_SUBJECTS[0], message: "" };
 
 export const Contact = () => {
@@ -42,7 +42,7 @@ export const Contact = () => {
                   Kami menanti Anda <em>di tepi</em> Selat Bali.
                 </>
               }
-              description="Untuk jadwal manasik, kunjungan rombongan, konfirmasi donasi, maupun kerja sama—kirimkan pesan Anda. Setiap pesan tersimpan dan dibaca oleh pengurus."
+              description="Untuk jadwal manasik, kunjungan rombongan, konfirmasi donasi, maupun kerja sama—kirimkan pesan Anda atau hubungi langsung layanan jamaah kami."
             />
             <div className="mt-12 space-y-8">
               {VISIT_INFO.map((v, i) => (
@@ -59,6 +59,15 @@ export const Contact = () => {
               ))}
               <Reveal delay={0.35}>
                 <div className="flex flex-wrap gap-3">
+                  <a
+                    href={buildWhatsAppUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-primary !px-5 !py-3"
+                    data-testid="contact-whatsapp-link"
+                  >
+                    <MessageCircle className="h-4 w-4 text-gold" /> WhatsApp DKM
+                  </a>
                   <a href={SITE.instagram} target="_blank" rel="noopener noreferrer" className="btn-ghost !px-5 !py-3" data-testid="instagram-link">
                     <Instagram className="h-4 w-4" /> {SITE.instagramHandle}
                   </a>

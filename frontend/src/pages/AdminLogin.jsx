@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { LogIn } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
-import { formatApiError } from "@/lib/api";
+import { api, formatApiError } from "@/lib/api";
 import { Logo } from "@/components/Logo";
+
+const GOOGLE_CLIENT_ID = (process.env.REACT_APP_GOOGLE_CLIENT_ID || "").trim();
 
 const GoogleIcon = () => (
   <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">
@@ -17,7 +19,7 @@ const GoogleIcon = () => (
 );
 
 export default function AdminLogin() {
-  const { login, user, ready } = useAuth();
+  const { login, applySession, user, ready } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,6 +28,52 @@ export default function AdminLogin() {
   useEffect(() => {
     if (ready && user) navigate("/admin", { replace: true });
   }, [ready, user, navigate]);
+
+  const handleGoogleCredential = useCallback(
+    async (response) => {
+      if (!response?.credential) return;
+      setBusy(true);
+      try {
+        const { data } = await api.post("/auth/google", { credential: response.credential });
+        applySession(data.access_token || data.session_token, data.user);
+        toast.success("Berhasil masuk dengan Google");
+        navigate("/admin", { replace: true });
+      } catch (err) {
+        toast.error("Gagal masuk dengan Google", {
+          description: formatApiError(err.response?.data?.detail, "Akun Google tidak memiliki akses admin."),
+        });
+      } finally {
+        setBusy(false);
+      }
+    },
+    [applySession, navigate]
+  );
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID) return;
+    const scriptId = "google-identity-services";
+    if (!document.getElementById(scriptId)) {
+      const script = document.createElement("script");
+      script.id = scriptId;
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.onload = () => {
+        if (window.google?.accounts?.id) {
+          window.google.accounts.id.initialize({
+            client_id: GOOGLE_CLIENT_ID,
+            callback: handleGoogleCredential,
+          });
+        }
+      };
+      document.head.appendChild(script);
+    } else if (window.google?.accounts?.id) {
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredential,
+      });
+    }
+  }, [handleGoogleCredential]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -42,9 +90,38 @@ export default function AdminLogin() {
   };
 
   const googleLogin = () => {
-    // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
-    const redirectUrl = window.location.origin + "/admin";
-    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+    if (!GOOGLE_CLIENT_ID) {
+      toast.info("Google OAuth belum dikonfigurasi", {
+        description:
+          "Silakan masuk menggunakan Email & Kata Sandi DKM, atau atur REACT_APP_GOOGLE_CLIENT_ID pada environment.",
+      });
+      return;
+    }
+    if (window.google?.accounts?.oauth2) {
+      const tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: "openid email profile",
+        callback: async (tokenResponse) => {
+          if (!tokenResponse?.access_token) return;
+          setBusy(true);
+          try {
+            const { data } = await api.post("/auth/google", { access_token: tokenResponse.access_token });
+            applySession(data.access_token || data.session_token, data.user);
+            toast.success("Berhasil masuk dengan Google");
+            navigate("/admin", { replace: true });
+          } catch (err) {
+            toast.error("Gagal masuk dengan Google", {
+              description: formatApiError(err.response?.data?.detail, "Akun Google tidak diizinkan."),
+            });
+          } finally {
+            setBusy(false);
+          }
+        },
+      });
+      tokenClient.requestAccessToken();
+    } else if (window.google?.accounts?.id) {
+      window.google.accounts.id.prompt();
+    }
   };
 
   return (
@@ -62,9 +139,11 @@ export default function AdminLogin() {
         <Logo className="h-16 w-16 ring-2 ring-gold/40" />
         <p className="eyebrow mt-6 text-gold">Panel Pengurus</p>
         <h1 className="mt-2 font-display text-4xl leading-tight">
-          Kelola <em className="text-gold">Pesan</em> & Agenda
+          Kelola <em className="text-gold">Masjid</em> Pantai Bali
         </h1>
-        <p className="mt-3 text-sm text-sand-50/60">Masuk untuk membaca pesan jamaah dan mengatur agenda kegiatan masjid.</p>
+        <p className="mt-3 text-sm text-sand-50/60">
+          Masuk untuk mengelola pesan jamaah, agenda kegiatan, program donasi spesifik, dan liputan media.
+        </p>
 
         <form onSubmit={submit} className="mt-8 space-y-5" data-testid="admin-login-form">
           <label className="block">
@@ -74,7 +153,7 @@ export default function AdminLogin() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@masjidpantaibali.id"
+              placeholder="admin@masjidpantaibali.com"
               className="mt-2 w-full rounded-2xl border border-white/15 bg-white/5 px-5 py-4 text-sm text-sand-50 placeholder:text-sand-50/40 outline-none transition-[border-color,box-shadow] duration-300 focus:border-gold focus:ring-4 focus:ring-gold/10"
               data-testid="admin-email-input"
             />

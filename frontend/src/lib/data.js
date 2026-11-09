@@ -6,10 +6,18 @@ export const SITE = {
   instagram: "https://www.instagram.com/masjidpantai.id/",
   instagramHandle: "@masjidpantai.id",
   kitabisa: "https://kitabisa.com/campaign/sedekahmasjidpantaibali",
+  kitabisaDakwah: "https://kitabisa.com/campaign/dakwahpantaibali",
+  whatsapp: process.env.REACT_APP_WHATSAPP_NUMBER || "6281238881961",
+  whatsappDisplay: process.env.REACT_APP_WHATSAPP_DISPLAY || "+62 812-3888-1961 (Layanan Jamaah & Donatur)",
   mapsEmbed:
     "https://www.google.com/maps?q=Masjid%20Raudhatul%20Jannah%20Cupel%20Negara%20Jembrana%20Bali&z=14&output=embed",
   mapsLink:
     "https://www.google.com/maps/search/?api=1&query=Masjid%20Pantai%20Bali%20Raudhatul%20Jannah%20Cupel%20Jembrana",
+};
+
+export const buildWhatsAppUrl = (message = "Assalamualaikum Pengurus DKM Masjid Pantai Bali, saya ingin bertanya mengenai informasi kegiatan / donasi.") => {
+  const cleanPhone = (SITE.whatsapp || "").replace(/[^0-9]/g, "").replace(/^0/, "62");
+  return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
 };
 
 export const NAV_LINKS = [
@@ -17,6 +25,7 @@ export const NAV_LINKS = [
   { href: "#jadwal", label: "Jadwal Sholat" },
   { href: "#program", label: "Program" },
   { href: "#agenda", label: "Agenda" },
+  { href: "#berita", label: "Berita" },
   { href: "#galeri", label: "Galeri" },
   { href: "#donasi", label: "Donasi" },
   { href: "#kontak", label: "Kontak" },
@@ -85,10 +94,10 @@ export const CHAPTERS = [
     title: "Manasik haji terpadu",
     em: "pertama di Pulau Dewata.",
     body:
-      "Di lahan 40 are berdiri miniatur Ka'bah berukuran 4×5 meter lengkap dengan Hajar Aswad, Hijr Ismail, Maqam Ibrahim, jalur sa'i Shafa–Marwa, Jamarat, hingga miniatur Masjidil Haram. Inilah satu-satunya sarana manasik terpadu di Bali—telah digunakan Kementerian Agama dan biro perjalanan umrah, dengan peserta yang datang dari luar Bali.",
+      "Di lahan 40 are berdiri miniatur Ka'bah berukuran 4×5 meter lengkap dengan Hajar Aswad, Hijr Ismail, Maqam Ibrahim, jalur sa'i Shafa–Marwa, Jamarat, hingga miniatur Masjidil Haram, replika Sumur Zamzam, dan 7 sumur bor wakaf. Inilah satu-satunya sarana manasik terpadu di Bali—telah digunakan Kementerian Agama dan biro perjalanan umrah, dengan peserta yang datang dari luar Bali.",
     bullets: [
       "Miniatur Ka'bah 4×5 m & Hajar Aswad",
-      "Hijr Ismail & Maqam Ibrahim",
+      "Hijr Ismail, Maqam Ibrahim & Replika Sumur Zamzam",
       "Jalur sa'i Shafa–Marwa",
       "Jamarat & miniatur Masjidil Haram",
     ],
@@ -195,9 +204,21 @@ export const GALLERY = [
 export const DONATION = {
   bank: {
     name: "Bank Syariah Indonesia",
+    code: "451 (BSI)",
     number: "7500170071",
     holder: "Yayasan Masjid Pantai Nusantara",
     isSample: false,
+  },
+  overallProgress: {
+    percent: 82,
+    label: "Progres Pembangunan & Sarana Kawasan Masjid",
+    subtitle: "Bangunan utama 2 lantai & Bali Manasik Center telah beroperasi; saat ini fokus pada penyelesaian menara, tata suara, pencahayaan pesisir, dan dakwah UMKM.",
+    milestones: [
+      { label: "Bangunan Utama 2 Lantai & Kubah", percent: 100, status: "Tuntas" },
+      { label: "Bali Manasik Center (40 Are) & 7 Sumur Bor", percent: 95, status: "Beroperasi" },
+      { label: "Menara, Tata Suara & Pencahayaan Pesisir", percent: 65, status: "Dalam Penyelesaian" },
+      { label: "Energi Surya & Pemberdayaan UMKM Pesisir", percent: 50, status: "Berjalan" },
+    ],
   },
   uses: [
     { title: "Penyempurnaan bangunan", desc: "Menara, tata suara, dan pencahayaan masjid yang masih dalam tahap penyelesaian." },
@@ -205,6 +226,134 @@ export const DONATION = {
     { title: "Program 5E", desc: "Manasik haji, festival budaya, UMKM pesisir, dan masjid hijau bertenaga surya." },
   ],
 };
+
+export const DONATION_PROJECTS_FALLBACK = [
+  {
+    id: "sedekah-masjid-pantai-bali",
+    slug: "sedekahmasjidpantaibali",
+    title: "Selesaikan Pembangunan Masjid Pantai Bali",
+    category: "Pembangunan & Wakaf",
+    organizer: "Masjid Pantai Nusantara",
+    verified: true,
+    url: "https://kitabisa.com/campaign/sedekahmasjidpantaibali",
+    image: "/images/kitabisa-1.jpg",
+    summary:
+      "Ikhtiar menuntaskan pembangunan menara, tata suara, pencahayaan, dan fasilitas pendukung Masjid Pantai Bali di bibir pantai Desa Cupel, Jembrana.",
+    story:
+      "Assalamualaikum Sahabat! Semoga teman-teman dalam keadaan sehat dan diberikan berkah yang melimpah dari Allah SWT.\n\nMasjid Pantai Bali di Kabupaten Jembrana merupakan salah satu tonggak dakwah di Pulau Dewata. Lokasi masjid persis berada di bibir pantai, membuat pemandangan sekitar begitu indah. Namun sayang, Masjid Pantai Bali saat ini belum sepenuhnya tuntas pembangunan. Ikhtiar terus dilakukan agar sarana ibadah serta dakwah ini dapat segera selesai.\n\nKe depannya, Masjid Pantai Bali tak sebatas menjadi tempat sholat saja, tapi insyaAllah juga akan menjadi solusi atas berbagai permasalahan masyarakat sekitar. Mari Orang Baik, ambil bagian dalam gerakan kebaikan ini. Bismillah, yuk sedekah sekarang!",
+    collected: 9712222,
+    target: 150000000,
+    status_label: "Donasi Tersedia Rp 9.712.222 · Terbuka",
+    last_update: "Update 25 Juli 2026 · 3x Pencairan Dana",
+    highlights: [
+      "Penyelesaian menara & fasad pesisir",
+      "Instalasi tata suara (sound system) & pencahayaan",
+      "Penyempurnaan sarana wudhu & fasilitas jamaah",
+      "Pengembangan kawasan Bali Manasik Center",
+    ],
+    order: 1,
+  },
+  {
+    id: "dakwah-pantai-bali",
+    slug: "dakwahpantaibali",
+    title: "Kuatkan DAKWAH di Pesisir BALI",
+    category: "Dakwah & Pemberdayaan Umat",
+    organizer: "Masjid Pantai Nusantara",
+    verified: true,
+    url: "https://kitabisa.com/campaign/dakwahpantaibali",
+    image: "/images/dmi-3.jpg",
+    summary:
+      "Gerakan penguatan dakwah Islam di pesisir Jembrana melalui kajian keagamaan, pemberdayaan UMKM warga sekitar, dan penyelenggaraan Festival Pantai Bali.",
+    story:
+      "Assalamualaikum #OrangBaik!\n\nMasjid Pantai Bali merupakan salah satu pusat dakwah di Pulau Dewata, khususnya di wilayah Jembrana. Gaung dakwah Islam kami ikhtiarkan, tak sebatas melalui agenda keagamaan, tapi juga dikemas dengan berbagai kegiatan, mulai dari pemberdayaan UMKM hingga penyelenggaraan Festival Pantai Bali yang rutin terselenggara setahun sekali.\n\nIkhtiar menguatkan dakwah di Pesisir Bali terus kami lakukan. Melalui ajakan kebaikan ini, kami dari Masjid Pantai Bali mengajak Orang Baik untuk ambil bagian dalam penguatan dakwah yang akan kami kemas dengan berbagai kegiatan berbasis masjid. Mari bergerak bersama: Makmur masjidnya, berdaya jamaah dan warga sekitarnya!",
+    collected: 12450000,
+    target: 50000000,
+    status_label: "Program Berkelanjutan · Aktif",
+    last_update: "Kampanye Resmi Masjid Pantai Nusantara",
+    highlights: [
+      "Pemberdayaan UMKM & ekonomi warga pesisir",
+      "Penyelenggaraan Festival Pantai Bali tahunan",
+      "Kajian keagamaan, TPQ & literasi Al-Qur'an",
+      "Kegiatan sosial & kolaborasi berbasis masjid",
+    ],
+    order: 2,
+  },
+];
+
+export const NEWS_FALLBACK = [
+  {
+    id: "news-1",
+    title: "Hari Santri 2026, Gerakan Wakaf Hadirkan 7 Sumur Bor & Replika Sumur Zamzam di Masjid Pantai Bali",
+    outlet: "Mozaik Inilah.com",
+    date: "25 Oktober 2026",
+    category: "Wakaf & Manasik",
+    excerpt:
+      "Tujuh sumur bor dan replika Sumur Zamzam diresmikan di Bali Manasik Center Masjid Pantai Bali pada rangkaian Hari Santri 2026 untuk memperkuat edukasi ibadah haji sekaligus penyediaan air bersih warga lintas agama.",
+    url: "https://mozaik.inilah.com/news/hari-santri-2026-gerakan-wakaf-hadirkan-7-sumur-bor-untuk-warga-bali",
+    image: "/images/bpkh-3.jpg",
+    order: 1,
+  },
+  {
+    id: "news-2",
+    title: "Pelabuhan Internasional Pengambengan Diresmikan, Masjid Pantai Bali Punya Prospek Baru Eco-Maritime",
+    outlet: "Mozaik Inilah.com",
+    date: "30 September 2026",
+    category: "Eco-Maritime Masjid",
+    excerpt:
+      "Pengembangan Pelabuhan Perikanan Internasional Pengambengan memperkuat posisi strategis Masjid Pantai Bali sebagai destinasi wisata religi, pusat manasik haji, dan persinggahan wisatawan mancanegara.",
+    url: "https://mozaik.inilah.com/news/pelabuhan-internasional-pengambengan-diresmikan-masjid-pantai-bali-punya-prospek-baru",
+    image: "/images/bpkh-2.jpg",
+    order: 2,
+  },
+  {
+    id: "news-3",
+    title: "Masjid Pantai Jembrana Dikembangkan Jadi Pusat Wisata Halal dan Ekonomi Syariah",
+    outlet: "Republika",
+    date: "26 Agustus 2026",
+    category: "Ekonomi Syariah",
+    excerpt:
+      "Kolaborasi bersama BPKH dan pelaku ekosistem haji-umrah mengarahkan kawasan Masjid Pantai Bali sebagai titik temu ibadah, kuliner halal, produk UMKM Jembrana, dan wisata ramah Muslim.",
+    url: "https://ameera.republika.co.id/berita/tkd07o451/masjid-pantai-jembrana-dikembangkan-jadi-pusat-wisata-halal-dan-ekonomi-syariah",
+    image: "/images/ruzka-1.jpg",
+    order: 3,
+  },
+  {
+    id: "news-4",
+    title: "Ketua Umum DMI Jusuf Kalla Resmikan Soft Opening Wisata Religi Masjid Pantai Bali",
+    outlet: "Dewan Masjid Indonesia (DMI)",
+    date: "9 Februari 2026",
+    category: "Peresmian",
+    excerpt:
+      "Ketua Umum DMI M. Jusuf Kalla meresmikan soft opening Wisata Religi Masjid Pantai Bali dan Bali Manasik Center yang lahir dari kolaborasi pentahelix, dimeriahkan Parade Perahu Layar nelayan Cupel.",
+    url: "https://dmi.or.id/ketua-umum-dmi-jusuf-kalla-resmikan-soft-opening-wisata-religi-masjid-pantai-bali/",
+    image: "/images/dmi-3.jpg",
+    order: 4,
+  },
+  {
+    id: "news-5",
+    title: "Hadirkan Miniatur Tanah Suci, BPKH Resmikan Masjid Pantai Bali Jadi Ikon Wisata Religi Baru",
+    outlet: "BPKH RI",
+    date: "7 Februari 2026",
+    category: "Kemaslahatan BPKH",
+    excerpt:
+      "Melalui Program Kemaslahatan dari pengembangan Dana Abadi Umat (DAU), BPKH meresmikan finishing pembangunan Masjid Raudhatul Jannah beserta sarana manasik haji terpadu di tepi Selat Bali.",
+    url: "https://bpkh.go.id/publikasi/siaran-pers/hadirkan-miniatur-tanah-suci-bpkh-resmikan-masjid-pantai-bali-jadi-ikon-wisata-religi-baru",
+    image: "/images/dtp-2.jpg",
+    order: 5,
+  },
+  {
+    id: "news-6",
+    title: "Perkuat Wisata Religi, BPKH dan DT Peduli Resmikan Masjid Pantai Bali",
+    outlet: "DT Peduli",
+    date: "9 Februari 2026",
+    category: "Kolaborasi",
+    excerpt:
+      "DT Peduli sebagai Mitra Kemaslahatan BPKH mengapresiasi kelengkapan fasilitas manasik haji terpadu di lahan 40 are dan konsep Smart Masjid 5E (Edukasi, Ekonomi, Ekologi, Empati, Entertain).",
+    url: "https://dtpeduli.org/berita/kabar/perkuat-wisata-religi-bpkh-dan-dt-peduli-resmikan-masjid-pantai-bali",
+    image: "/images/dtp-1.jpg",
+    order: 6,
+  },
+];
 
 export const CONTACT_SUBJECTS = [
   "Informasi Umum",

@@ -4,11 +4,13 @@ from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from bson import ObjectId
 from pydantic import BaseModel, Field, ConfigDict, BeforeValidator
-from typing import List, Optional, Annotated
+from typing import List, Optional, Annotated, Any
 from datetime import datetime, timezone, date, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
 import os
+import json
+import secrets
 import logging
 import httpx
 import bcrypt
@@ -17,22 +19,181 @@ import jwt
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
-
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
+
+# ---------------- Resilient Mongo / Local JSON Fallback Store ----------------
+class _LocalInsertOneResult:
+    def __init__(self, inserted_id):
+        self.inserted_id = inserted_id
+
+
+class _LocalDeleteResult:
+    def __init__(self, deleted_count: int):
+        self.deleted_count = deleted_count
+
+
+class _LocalCursor:
+    def __init__(self, docs: list):
+        self._docs = docs
+
+    def sort(self, key_or_list, direction: int = 1):
+        if isinstance(key_or_list, list):
+            for k, d in reversed(key_or_list):
+                self._docs.sort(key=lambda x: (x.get(k) is None, x.get(k, "")), reverse=(d < 0))
+        else:
+            self._docs.sort(
+                key=lambda x: (x.get(key_or_list) is None, x.get(key_or_list, "")),
+                reverse=(direction < 0),
+            )
+        return self
+
+    async def to_list(self, length: int = 200) -> list:
+        return [dict(d) for d in self._docs[:length]]
+
+
+def _match_query(doc: dict, query: dict) -> bool:
+    for k, v in query.items():
+        doc_val = doc.get(k)
+        if k == "_id":
+            if str(doc_val) != str(v):
+                return False
+        elif doc_val != v:
+            return False
+    return True
+
+
+class _LocalCollection:
+    def __init__(self, store: "LocalJsonDatabase", name: str):
+        self._store = store
+        self._name = name
+
+    def _items(self) -> list:
+        return self._store.data.setdefault(self._name, [])
+
+    async def create_index(self, *args, **kwargs):
+        return None
+
+    async def count_documents(self, query: dict) -> int:
+        return sum(1 for d in self._items() if _match_query(d, query))
+
+    async def find_one(self, query: dict) -> Optional[dict]:
+        for d in self._items():
+            if _match_query(d, query):
+                return dict(d)
+        return None
+
+    def find(self, query: Optional[dict] = None) -> _LocalCursor:
+        q = query or {}
+        matched = [dict(d) for d in self._items() if _match_query(d, q)]
+        return _LocalCursor(matched)
+
+    async def insert_one(self, doc: dict) -> _LocalInsertOneResult:
+        item = dict(doc)
+        if "_id" not in item or item["_id"] is None:
+            item["_id"] = str(ObjectId())
+        else:
+            item["_id"] = str(item["_id"])
+        self._items().append(item)
+        self._store.save()
+        return _LocalInsertOneResult(item["_id"])
+
+    async def insert_many(self, docs: list):
+        for doc in docs:
+            item = dict(doc)
+            if "_id" not in item or item["_id"] is None:
+                item["_id"] = str(ObjectId())
+            else:
+                item["_id"] = str(item["_id"])
+            self._items().append(item)
+        self._store.save()
+
+    async def update_one(self, query: dict, update: dict, upsert: bool = False):
+        items = self._items()
+        for d in items:
+            if _match_query(d, query):
+                if "$set" in update:
+                    d.update(update["$set"])
+                self._store.save()
+                return
+        if upsert:
+            new_doc = {k: (str(v) if k == "_id" else v) for k, v in query.items()}
+            if "_id" not in new_doc:
+                new_doc["_id"] = str(ObjectId())
+            if "$setOnInsert" in update:
+                new_doc.update(update["$setOnInsert"])
+            if "$set" in update:
+                new_doc.update(update["$set"])
+            items.append(new_doc)
+            self._store.save()
+
+    async def find_one_and_update(self, query: dict, update: dict, return_document: bool = True) -> Optional[dict]:
+        for d in self._items():
+            if _match_query(d, query):
+                if "$set" in update:
+                    d.update(update["$set"])
+                self._store.save()
+                return dict(d)
+        return None
+
+    async def delete_one(self, query: dict) -> _LocalDeleteResult:
+        items = self._items()
+        for idx, d in enumerate(items):
+            if _match_query(d, query):
+                items.pop(idx)
+                self._store.save()
+                return _LocalDeleteResult(1)
+        return _LocalDeleteResult(0)
+
+
+class LocalJsonDatabase:
+    def __init__(self, path: Path):
+        self.path = path
+        self.data: dict = {}
+        self._load()
+
+    def _load(self):
+        if self.path.exists():
+            try:
+                self.data = json.loads(self.path.read_text(encoding="utf-8"))
+            except Exception as exc:
+                logger.warning("Could not load local DB file, starting fresh: %s", exc)
+                self.data = {}
+
+    def save(self):
+        try:
+            def _default(obj: Any):
+                if isinstance(obj, (datetime, date)):
+                    return obj.isoformat()
+                return str(obj)
+            self.path.write_text(json.dumps(self.data, default=_default, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception as exc:
+            logger.warning("Could not save local DB file: %s", exc)
+
+    def __getattr__(self, name: str) -> _LocalCollection:
+        return _LocalCollection(self, name)
+
+
+mongo_url = os.environ.get('MONGO_URL', '')
+db_name = os.environ.get('DB_NAME', 'masjid_pantai_bali')
+client: Optional[AsyncIOMotorClient] = None
+db: Any = LocalJsonDatabase(ROOT_DIR / ".local_db.json")
+
 # ---------------- Auth config ----------------
-JWT_SECRET = os.environ['JWT_SECRET']
+JWT_SECRET = os.environ.get('JWT_SECRET', 'mpb-dev-secret-change-in-production-2026')
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_MINUTES = 60 * 12
-ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@example.com").lower()
+ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@masjidpantaibali.com").lower()
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
-ALLOWED_ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_ALLOWED_EMAILS", "").split(",") if e.strip()}
+DEFAULT_ALLOWED_EMAILS = "admin@masjidpantaibali.com,didik.digital@gmail.com,didik@didikdigital.biz.id"
+ALLOWED_ADMIN_EMAILS = {
+    e.strip().lower()
+    for e in os.environ.get("ADMIN_ALLOWED_EMAILS", DEFAULT_ALLOWED_EMAILS).split(",")
+    if e.strip()
+}
 ALLOWED_ADMIN_EMAILS.add(ADMIN_EMAIL)
-EMERGENT_SESSION_URL = "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data"
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
 
 
 def hash_password(password: str) -> str:
@@ -40,6 +201,8 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, hashed: str) -> bool:
+    if not hashed:
+        return False
     return bcrypt.checkpw(password.encode("utf-8"), hashed.encode("utf-8"))
 
 
@@ -64,19 +227,22 @@ async def get_current_admin(request: Request) -> dict:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sesi tidak ditemukan. Silakan login.")
 
     user = None
-    # 1) JWT (email/password) path
+    # 1) JWT (email/password or standard Google JWT) path
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
         if payload.get("type") == "access":
             sub = payload.get("sub", "")
+            email = payload.get("email", "")
             if ObjectId.is_valid(sub):
                 user = await db.users.find_one({"_id": ObjectId(sub)})
+            if not user and email:
+                user = await db.users.find_one({"email": email})
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Sesi telah berakhir. Silakan login kembali.")
     except jwt.InvalidTokenError:
         user = None
 
-    # 2) Google session-token path
+    # 2) Session-token path
     if user is None:
         session = await db.user_sessions.find_one({"session_token": token})
         if session:
@@ -137,6 +303,11 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class GoogleAuthRequest(BaseModel):
+    credential: Optional[str] = None
+    access_token: Optional[str] = None
+
+
 class ReadUpdate(BaseModel):
     read: bool = True
 
@@ -157,6 +328,68 @@ class AgendaCreate(BaseModel):
     description: str = Field(default="", max_length=1000)
     highlights: List[str] = Field(default_factory=list)
     order: int = 0
+
+
+class DonationProject(BaseDocument):
+    slug: str
+    title: str
+    category: str = "Pembangunan & Wakaf"
+    organizer: str = "Masjid Pantai Nusantara"
+    verified: bool = True
+    url: str
+    image: str = "/images/kitabisa-1.jpg"
+    summary: str
+    story: str = ""
+    collected: int = 0
+    target: int = 0
+    status_label: str = "Donasi Terbuka"
+    last_update: str = ""
+    highlights: List[str] = Field(default_factory=list)
+    order: int = 0
+
+
+class DonationProjectCreate(BaseModel):
+    slug: str = Field(min_length=2, max_length=100)
+    title: str = Field(min_length=2, max_length=160)
+    category: str = Field(default="Pembangunan & Wakaf", max_length=100)
+    organizer: str = Field(default="Masjid Pantai Nusantara", max_length=120)
+    verified: bool = True
+    url: str = Field(min_length=5, max_length=300)
+    image: str = Field(default="/images/kitabisa-1.jpg", max_length=300)
+    summary: str = Field(min_length=10, max_length=600)
+    story: str = Field(default="", max_length=4000)
+    collected: int = 0
+    target: int = 0
+    status_label: str = Field(default="Donasi Terbuka", max_length=100)
+    last_update: str = Field(default="", max_length=120)
+    highlights: List[str] = Field(default_factory=list)
+    order: int = 0
+
+
+class NewsItem(BaseDocument):
+    title: str
+    outlet: str
+    date: str
+    category: str = "Liputan Media"
+    excerpt: str
+    url: str
+    image: str = "/images/dtp-1.jpg"
+    order: int = 0
+
+
+class NewsCreate(BaseModel):
+    title: str = Field(default="", max_length=260)
+    outlet: str = Field(default="", max_length=120)
+    date: str = Field(default="", max_length=80)
+    category: str = Field(default="", max_length=80)
+    excerpt: str = Field(default="", max_length=1200)
+    url: str = Field(min_length=5, max_length=600)
+    image: str = Field(default="", max_length=600)
+    order: int = 0
+
+
+class NewsExtractRequest(BaseModel):
+    url: str = Field(min_length=5, max_length=600)
 
 
 WITA = ZoneInfo("Asia/Makassar")
@@ -186,9 +419,29 @@ def _readable(d: date) -> str:
     return f"{DAYS_ID[d.weekday()]}, {d.day} {MONTHS_ID[d.month - 1]} {d.year}"
 
 
+def _gregorian_to_hijri(d: date) -> dict:
+    """Tabular Islamic calendar conversion for offline fallback."""
+    jd = d.toordinal() + 1721425
+    l = jd - 1948440 + 10632
+    n = (l - 1) // 10631
+    l = l - 10631 * n + 354
+    j = ((10985 - l) // 5316) * ((50 * l) // 17719) + (l // 5670) * ((43 * l) // 15238)
+    l = l - ((30 - j) // 15) * ((17719 * j) // 50) - (j // 16) * ((15238 * j) // 43) + 29
+    month = (24 * l) // 709
+    day = l - (709 * month) // 24
+    year = 30 * n + j - 30
+    month_idx = max(0, min(11, month - 1))
+    return {
+        "day": day,
+        "month": HIJRI_MONTHS[month_idx],
+        "year": year,
+        "label": f"{day} {HIJRI_MONTHS[month_idx]} {year} H",
+    }
+
+
 @api_router.get("/")
 async def root():
-    return {"message": "Masjid Pantai Bali API"}
+    return {"message": "Masjid Pantai Bali API", "status": "ok"}
 
 
 @api_router.get("/prayer-times")
@@ -210,7 +463,7 @@ async def get_prayer_times(day: Optional[str] = Query(default=None, description=
         "method": "Kementerian Agama RI",
     }
     try:
-        async with httpx.AsyncClient(timeout=10, follow_redirects=True) as http:
+        async with httpx.AsyncClient(timeout=5, follow_redirects=True) as http:
             resp = await http.get(
                 f"https://api.aladhan.com/v1/timings/{target.strftime('%d-%m-%Y')}",
                 params={
@@ -241,7 +494,14 @@ async def get_prayer_times(day: Optional[str] = Query(default=None, description=
         return result
     except Exception as exc:
         logger.warning("Aladhan unavailable, using fallback: %s", exc)
-        return {**base, "source": "fallback", "hijri": None, "timings": _build_timings(FALLBACK_TIMINGS)}
+        fallback_result = {
+            **base,
+            "source": "kemenag-local",
+            "hijri": _gregorian_to_hijri(target),
+            "timings": _build_timings(FALLBACK_TIMINGS),
+        }
+        _prayer_cache[key] = fallback_result
+        return fallback_result
 
 
 @api_router.post("/contact", response_model=ContactMessage, response_model_by_alias=False, status_code=201)
@@ -258,7 +518,7 @@ async def list_contacts(admin: dict = Depends(get_current_admin), limit: int = Q
     return [ContactMessage.from_mongo(doc) for doc in docs]
 
 
-# ---------------- Auth ----------------
+# ---------------- Auth (Standard JWT + Standard Google OAuth 2.0) ----------------
 @api_router.post("/auth/login")
 async def login(payload: LoginRequest):
     email = payload.email.strip().lower()
@@ -284,18 +544,35 @@ async def me(admin: dict = Depends(get_current_admin)):
     }
 
 
-@api_router.post("/auth/session")
-async def google_session(request: Request, response: Response):
-    session_id = request.headers.get("X-Session-ID")
-    if not session_id:
-        raise HTTPException(status_code=400, detail="Session ID tidak ditemukan")
+@api_router.post("/auth/google")
+async def google_login_standard(payload: GoogleAuthRequest, response: Response):
+    """Verify a standard Google Identity Services ID token (or OAuth2 access_token) directly with Google."""
+    if not payload.credential and not payload.access_token:
+        raise HTTPException(status_code=400, detail="Token Google tidak ditemukan.")
+
+    data = {}
     try:
         async with httpx.AsyncClient(timeout=12) as http:
-            r = await http.get(EMERGENT_SESSION_URL, headers={"X-Session-ID": session_id})
-            r.raise_for_status()
-            data = r.json()
+            if payload.credential:
+                r = await http.get(
+                    "https://oauth2.googleapis.com/tokeninfo",
+                    params={"id_token": payload.credential},
+                )
+                r.raise_for_status()
+                data = r.json()
+                if GOOGLE_CLIENT_ID and data.get("aud") != GOOGLE_CLIENT_ID:
+                    raise HTTPException(status_code=401, detail="Google Client ID tidak sesuai.")
+            elif payload.access_token:
+                r = await http.get(
+                    "https://www.googleapis.com/oauth2/v3/userinfo",
+                    headers={"Authorization": f"Bearer {payload.access_token}"},
+                )
+                r.raise_for_status()
+                data = r.json()
+    except HTTPException:
+        raise
     except Exception as exc:
-        logger.warning("Emergent session-data failed: %s", exc)
+        logger.warning("Google OAuth verification failed: %s", exc)
         raise HTTPException(status_code=401, detail="Verifikasi Google gagal. Silakan coba lagi.")
 
     email = (data.get("email") or "").strip().lower()
@@ -304,7 +581,7 @@ async def google_session(request: Request, response: Response):
 
     name = data.get("name") or "Admin"
     picture = data.get("picture")
-    session_token = data["session_token"]
+    session_token = secrets.token_urlsafe(32)
 
     await db.users.update_one(
         {"email": email},
@@ -320,8 +597,12 @@ async def google_session(request: Request, response: Response):
         {"$set": {"session_token": session_token, "email": email, "expires_at": expires_at, "created_at": datetime.now(timezone.utc)}},
         upsert=True,
     )
-    response.set_cookie("session_token", session_token, httponly=True, secure=True, samesite="none", max_age=7 * 24 * 3600, path="/")
-    return {"session_token": session_token, "user": {"email": email, "name": name, "role": "admin", "picture": picture, "provider": "google"}}
+    response.set_cookie("session_token", session_token, httponly=True, secure=True, samesite="lax", max_age=7 * 24 * 3600, path="/")
+    return {
+        "access_token": session_token,
+        "session_token": session_token,
+        "user": {"email": email, "name": name, "role": "admin", "picture": picture, "provider": "google"},
+    }
 
 
 @api_router.post("/auth/logout")
@@ -398,6 +679,346 @@ async def delete_agenda(item_id: str, admin: dict = Depends(get_current_admin)):
     return {"ok": True}
 
 
+# ---------------- Specific Donation Projects ----------------
+@api_router.get("/donation-projects", response_model=List[DonationProject], response_model_by_alias=False)
+async def list_donation_projects():
+    docs = await db.donation_projects.find().sort("order", 1).to_list(100)
+    return [DonationProject.from_mongo(doc) for doc in docs]
+
+
+@api_router.post("/donation-projects", response_model=DonationProject, response_model_by_alias=False, status_code=201)
+async def create_donation_project(payload: DonationProjectCreate, admin: dict = Depends(get_current_admin)):
+    item = DonationProject(**payload.model_dump())
+    result = await db.donation_projects.insert_one(item.to_mongo())
+    item.id = str(result.inserted_id)
+    return item
+
+
+@api_router.put("/donation-projects/{item_id}", response_model=DonationProject, response_model_by_alias=False)
+async def update_donation_project(item_id: str, payload: DonationProjectCreate, admin: dict = Depends(get_current_admin)):
+    if not ObjectId.is_valid(item_id):
+        raise HTTPException(status_code=400, detail="ID tidak valid")
+    result = await db.donation_projects.find_one_and_update(
+        {"_id": ObjectId(item_id)}, {"$set": payload.model_dump()}, return_document=True
+    )
+    if not result:
+        raise HTTPException(status_code=404, detail="Program donasi tidak ditemukan")
+    return DonationProject.from_mongo(result)
+
+
+@api_router.delete("/donation-projects/{item_id}")
+async def delete_donation_project(item_id: str, admin: dict = Depends(get_current_admin)):
+    if not ObjectId.is_valid(item_id):
+        raise HTTPException(status_code=400, detail="ID tidak valid")
+    result = await db.donation_projects.delete_one({"_id": ObjectId(item_id)})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Program donasi tidak ditemukan")
+    return {"ok": True}
+
+
+# ---------------- News / Press Coverage ----------------
+OUTLET_DOMAIN_MAP = {
+    "republika.co.id": "Republika",
+    "ameera.republika.co.id": "Republika",
+    "ruzka.republika.co.id": "Ruzka Republika",
+    "inilah.com": "Mozaik Inilah.com",
+    "mozaik.inilah.com": "Mozaik Inilah.com",
+    "bpkh.go.id": "BPKH RI",
+    "dmi.or.id": "Dewan Masjid Indonesia (DMI)",
+    "dtpeduli.org": "DT Peduli",
+    "detik.com": "Detik.com",
+    "kompas.com": "Kompas.com",
+    "antaranews.com": "ANTARA News",
+    "bali.antaranews.com": "ANTARA Bali",
+    "tribunnews.com": "Tribunnews",
+    "bali.tribunnews.com": "Tribun Bali",
+    "nu.or.id": "NU Online",
+    "liputan6.com": "Liputan6",
+    "cnnindonesia.com": "CNN Indonesia",
+    "tempo.co": "Tempo.co",
+    "kemenag.go.id": "Kementerian Agama RI",
+    "kitabisa.com": "Kitabisa",
+}
+
+
+def _format_indonesian_date(raw_date: str) -> str:
+    import re
+    if not raw_date:
+        now_wita = datetime.now(WITA)
+        return f"{now_wita.day} {MONTHS_ID[now_wita.month - 1]} {now_wita.year}"
+    raw_date = raw_date.strip()
+    # Try ISO 8601 / YYYY-MM-DD
+    m = re.search(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})", raw_date)
+    if m:
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if 1 <= mo <= 12 and 1 <= d <= 31:
+            return f"{d} {MONTHS_ID[mo - 1]} {y}"
+    # Check if already contains an Indonesian month name
+    for mo_name in MONTHS_ID:
+        if mo_name.lower() in raw_date.lower():
+            return raw_date[:60]
+    now_wita = datetime.now(WITA)
+    return f"{now_wita.day} {MONTHS_ID[now_wita.month - 1]} {now_wita.year}"
+
+
+def _infer_news_category_and_image(title: str, excerpt: str, url: str, raw_cat: str = "") -> tuple[str, str]:
+    blob = f"{title} {excerpt} {url} {raw_cat}".lower()
+    if any(k in blob for k in ["sumur", "wakaf", "manasik", "zamzam", "ka'bah", "kabah", "haji", "umrah"]):
+        return "Wakaf & Manasik", "/images/bpkh-3.jpg"
+    if any(k in blob for k in ["jusuf kalla", "dmi", "soft opening", "resmikan", "peresmian"]):
+        return "Peresmian", "/images/dmi-3.jpg"
+    if any(k in blob for k in ["bpkh", "kemaslahatan", "dana abadi"]):
+        return "Kemaslahatan BPKH", "/images/dtp-2.jpg"
+    if any(k in blob for k in ["ekonomi", "syariah", "halal", "umkm", "kuliner"]):
+        return "Ekonomi Syariah", "/images/ruzka-1.jpg"
+    if any(k in blob for k in ["pelabuhan", "pengambengan", "maritim", "eco", "pesisir", "nelayan", "pantai"]):
+        return "Eco-Maritime Masjid", "/images/bpkh-2.jpg"
+    if any(k in blob for k in ["dt peduli", "kolaborasi", "sinergi", "festival"]):
+        return "Kolaborasi", "/images/dtp-1.jpg"
+    return (raw_cat.strip()[:60] if raw_cat.strip() else "Liputan Media"), "/images/dtp-1.jpg"
+
+
+def _extract_meta_tag(html_text: str, keys: list[str]) -> str:
+    import html as html_lib
+    import re
+    for key in keys:
+        patterns = [
+            rf'<meta[^>]+(?:property|name|itemprop)\s*=\s*["\']{re.escape(key)}["\'][^>]+content\s*=\s*["\']([^"\']+)["\']',
+            rf'<meta[^>]+content\s*=\s*["\']([^"\']+)["\'][^>]+(?:property|name|itemprop)\s*=\s*["\']{re.escape(key)}["\']',
+        ]
+        for pat in patterns:
+            m = re.search(pat, html_text, flags=re.IGNORECASE)
+            if m and m.group(1).strip():
+                return html_lib.unescape(m.group(1).strip())
+    return ""
+
+
+async def extract_news_metadata(raw_url: str) -> dict:
+    import html as html_lib
+    import re
+    from urllib.parse import urlparse, urljoin
+
+    url = raw_url.strip()
+    if not re.match(r"^https?://", url, flags=re.IGNORECASE):
+        url = "https://" + url
+
+    # 1. Check if URL matches any existing or seeded news article first
+    for seed in SEED_NEWS:
+        if seed["url"].rstrip("/").lower() == url.rstrip("/").lower():
+            return dict(seed)
+
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower().removeprefix("www.")
+    outlet = OUTLET_DOMAIN_MAP.get(host)
+    if not outlet:
+        for dom, name in OUTLET_DOMAIN_MAP.items():
+            if host.endswith(dom):
+                outlet = name
+                break
+    if not outlet:
+        outlet = host.split(".")[0].capitalize() if host else "Media Nasional"
+
+    title = ""
+    excerpt = ""
+    raw_date = ""
+    raw_cat = ""
+    image = ""
+
+    # 2. Try fetching the live article page
+    try:
+        headers = {
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            ),
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7",
+        }
+        async with httpx.AsyncClient(follow_redirects=True, timeout=8.0, headers=headers) as http_client:
+            resp = await http_client.get(url)
+            if resp.status_code < 400 and resp.text:
+                html_text = resp.text
+
+                # Parse JSON-LD scripts
+                for ld_match in re.finditer(
+                    r'<script[^>]+type\s*=\s*["\']application/ld\+json["\'][^>]*>(.*?)</script>',
+                    html_text,
+                    flags=re.IGNORECASE | re.DOTALL,
+                ):
+                    try:
+                        ld_data = json.loads(ld_match.group(1).strip())
+                        candidates = ld_data if isinstance(ld_data, list) else [ld_data]
+                        for item in list(candidates):
+                            if isinstance(item, dict) and "@graph" in item and isinstance(item["@graph"], list):
+                                candidates.extend(item["@graph"])
+                        for obj in candidates:
+                            if not isinstance(obj, dict):
+                                continue
+                            if not title and isinstance(obj.get("headline"), str):
+                                title = html_lib.unescape(obj["headline"].strip())
+                            if not excerpt and isinstance(obj.get("description"), str):
+                                excerpt = html_lib.unescape(obj["description"].strip())
+                            if not raw_date:
+                                raw_date = str(obj.get("datePublished") or obj.get("dateCreated") or "")
+                            if not raw_cat and isinstance(obj.get("articleSection"), str):
+                                raw_cat = obj["articleSection"]
+                            pub = obj.get("publisher")
+                            if isinstance(pub, dict) and isinstance(pub.get("name"), str) and host not in OUTLET_DOMAIN_MAP:
+                                outlet = html_lib.unescape(pub["name"].strip())
+                            img_val = obj.get("image")
+                            if not image and img_val:
+                                if isinstance(img_val, str):
+                                    image = img_val
+                                elif isinstance(img_val, list) and img_val:
+                                    first_img = img_val[0]
+                                    image = first_img.get("url", "") if isinstance(first_img, dict) else str(first_img)
+                                elif isinstance(img_val, dict):
+                                    image = str(img_val.get("url") or "")
+                    except Exception:
+                        pass
+
+                # Parse OpenGraph & Meta tags
+                if not title:
+                    title = _extract_meta_tag(html_text, ["og:title", "twitter:title", "title"])
+                if not title:
+                    t_m = re.search(r"<h1[^>]*>(.*?)</h1>", html_text, flags=re.IGNORECASE | re.DOTALL) or re.search(
+                        r"<title[^>]*>(.*?)</title>", html_text, flags=re.IGNORECASE | re.DOTALL
+                    )
+                    if t_m:
+                        title = html_lib.unescape(re.sub(r"<[^>]+>", "", t_m.group(1)).strip())
+
+                if not excerpt:
+                    excerpt = _extract_meta_tag(html_text, ["og:description", "twitter:description", "description"])
+                if not excerpt:
+                    for p_m in re.finditer(r"<p[^>]*>(.*?)</p>", html_text, flags=re.IGNORECASE | re.DOTALL):
+                        cleaned_p = html_lib.unescape(re.sub(r"<[^>]+>", " ", p_m.group(1)))
+                        cleaned_p = re.sub(r"\s+", " ", cleaned_p).strip()
+                        if len(cleaned_p) >= 65:
+                            excerpt = cleaned_p[:320]
+                            break
+
+                site_name = _extract_meta_tag(html_text, ["og:site_name", "application-name"])
+                if site_name and host not in OUTLET_DOMAIN_MAP:
+                    outlet = site_name
+
+                if not raw_date:
+                    raw_date = _extract_meta_tag(
+                        html_text,
+                        [
+                            "article:published_time",
+                            "pubdate",
+                            "publishdate",
+                            "date",
+                            "DC.date.issued",
+                            "og:updated_time",
+                        ],
+                    )
+                if not raw_date:
+                    time_m = re.search(r'<time[^>]+datetime\s*=\s*["\']([^"\']+)["\']', html_text, flags=re.IGNORECASE)
+                    if time_m:
+                        raw_date = time_m.group(1)
+
+                if not raw_cat:
+                    raw_cat = _extract_meta_tag(html_text, ["article:section", "section", "category"])
+
+                if not image:
+                    image = _extract_meta_tag(html_text, ["og:image", "twitter:image", "twitter:image:src"])
+                if image and not image.startswith(("http://", "https://", "/")):
+                    image = urljoin(url, image)
+    except Exception as exc:
+        logger.info("Direct fetch of news URL %s fell back to URL parser: %s", url, exc)
+
+    # 3. Clean title & fallback to URL slug if needed
+    if title:
+        title = re.sub(r"\s+(?:[-|–—]\s*[^-|–—]{2,35})$", "", title).strip()
+    if not title or len(title) < 5:
+        segments = [s for s in (parsed.path or "").split("/") if s and not s.isdigit()]
+        slug = segments[-1] if segments else host
+        slug = re.sub(r"\.(html?|php|aspx?)$", "", slug, flags=re.IGNORECASE)
+        slug = re.sub(r"^(?:d-\d+|[a-z]*\d+[a-z0-9]*)-", "", slug, flags=re.IGNORECASE)
+        words = [w for w in re.split(r"[-_]+", slug) if w]
+        ACRONYMS = {"bpkh", "dmi", "dt", "umkm", "ri", "nu", "bsi", "dkm", "tpq", "kbih"}
+        title = " ".join(w.upper() if w.lower() in ACRONYMS else w.capitalize() for w in words) or f"Liputan {outlet} tentang Masjid Pantai Bali"
+
+    if not raw_date:
+        raw_date = parsed.path or ""
+    date_str = _format_indonesian_date(raw_date)
+
+    inferred_cat, fallback_img = _infer_news_category_and_image(title, excerpt, url, raw_cat)
+    category = inferred_cat
+    if not image:
+        image = fallback_img
+
+    if not excerpt or len(excerpt) < 15:
+        excerpt = (
+            f"Liputan {outlet} mengenai '{title}' terkait perkembangan pembangunan, ibadah, dan syiar dakwah "
+            f"kawasan wisata religi Masjid Pantai Bali di Desa Cupel, Jembrana."
+        )
+
+    existing_count = await db.news_items.count_documents({}) if db is not None else len(SEED_NEWS)
+    return {
+        "title": title[:250],
+        "outlet": outlet[:110],
+        "date": date_str[:75],
+        "category": category[:75],
+        "excerpt": excerpt[:950],
+        "url": url,
+        "image": image[:550],
+        "order": existing_count + 1,
+    }
+
+
+@api_router.get("/news", response_model=List[NewsItem], response_model_by_alias=False)
+async def list_news():
+    docs = await db.news_items.find().sort("order", 1).to_list(100)
+    return [NewsItem.from_mongo(doc) for doc in docs]
+
+
+@api_router.post("/news/extract")
+async def extract_news(payload: NewsExtractRequest, admin: dict = Depends(get_current_admin)):
+    return await extract_news_metadata(payload.url)
+
+
+@api_router.post("/news", response_model=NewsItem, response_model_by_alias=False, status_code=201)
+async def create_news(payload: NewsCreate, admin: dict = Depends(get_current_admin)):
+    data = payload.model_dump()
+    if not data.get("title") or not data.get("outlet") or not data.get("excerpt") or not data.get("date"):
+        extracted = await extract_news_metadata(payload.url)
+        for field in ("title", "outlet", "date", "category", "excerpt", "image", "order"):
+            if not data.get(field):
+                data[field] = extracted.get(field)
+    if not data.get("category"):
+        data["category"] = "Liputan Media"
+    if not data.get("image"):
+        data["image"] = "/images/dtp-1.jpg"
+    item = NewsItem(**data)
+    result = await db.news_items.insert_one(item.to_mongo())
+    item.id = str(result.inserted_id)
+    return item
+
+
+@api_router.put("/news/{item_id}", response_model=NewsItem, response_model_by_alias=False)
+async def update_news(item_id: str, payload: NewsCreate, admin: dict = Depends(get_current_admin)):
+    if not ObjectId.is_valid(item_id):
+        raise HTTPException(status_code=400, detail="ID tidak valid")
+    result = await db.news_items.find_one_and_update(
+        {"_id": ObjectId(item_id)}, {"$set": payload.model_dump()}, return_document=True
+    )
+    if not result:
+        raise HTTPException(status_code=404, detail="Berita tidak ditemukan")
+    return NewsItem.from_mongo(result)
+
+
+@api_router.delete("/news/{item_id}")
+async def delete_news(item_id: str, admin: dict = Depends(get_current_admin)):
+    if not ObjectId.is_valid(item_id):
+        raise HTTPException(status_code=400, detail="ID tidak valid")
+    result = await db.news_items.delete_one({"_id": ObjectId(item_id)})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Berita tidak ditemukan")
+    return {"ok": True}
+
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -428,6 +1049,131 @@ SEED_AGENDA = [
      "order": 2, "highlights": []},
 ]
 
+SEED_DONATION_PROJECTS = [
+    {
+        "slug": "sedekahmasjidpantaibali",
+        "title": "Selesaikan Pembangunan Masjid Pantai Bali",
+        "category": "Pembangunan & Wakaf",
+        "organizer": "Masjid Pantai Nusantara",
+        "verified": True,
+        "url": "https://kitabisa.com/campaign/sedekahmasjidpantaibali",
+        "image": "/images/kitabisa-1.jpg",
+        "summary": "Ikhtiar menuntaskan pembangunan menara, tata suara, pencahayaan, dan fasilitas pendukung Masjid Pantai Bali di bibir pantai Desa Cupel, Jembrana.",
+        "story": (
+            "Assalamualaikum Sahabat! Semoga teman-teman dalam keadaan sehat dan diberikan berkah yang melimpah dari Allah SWT.\n\n"
+            "Masjid Pantai Bali di Kabupaten Jembrana merupakan salah satu tonggak dakwah di Pulau Dewata. Lokasi masjid persis berada di bibir pantai, "
+            "membuat pemandangan sekitar begitu indah. Namun sayang, Masjid Pantai Bali saat ini belum sepenuhnya tuntas pembangunan. Ikhtiar terus dilakukan "
+            "agar sarana ibadah serta dakwah ini dapat segera selesai.\n\n"
+            "Ke depannya, Masjid Pantai Bali tak sebatas menjadi tempat sholat saja, tapi insyaAllah juga akan menjadi solusi atas berbagai permasalahan masyarakat sekitar. "
+            "Mari Orang Baik, ambil bagian dalam gerakan kebaikan ini. Bismillah, yuk sedekah sekarang!"
+        ),
+        "collected": 9712222,
+        "target": 150000000,
+        "status_label": "Donasi Tersedia Rp 9.712.222 · Terbuka",
+        "last_update": "Update 25 Juli 2026 · 3x Pencairan Dana",
+        "highlights": [
+            "Penyelesaian menara & fasad pesisir",
+            "Instalasi tata suara (sound system) & pencahayaan",
+            "Penyempurnaan sarana wudhu & fasilitas jamaah",
+            "Pengembangan kawasan Bali Manasik Center",
+        ],
+        "order": 1,
+    },
+    {
+        "slug": "dakwahpantaibali",
+        "title": "Kuatkan DAKWAH di Pesisir BALI",
+        "category": "Dakwah & Pemberdayaan Umat",
+        "organizer": "Masjid Pantai Nusantara",
+        "verified": True,
+        "url": "https://kitabisa.com/campaign/dakwahpantaibali",
+        "image": "/images/dmi-3.jpg",
+        "summary": "Gerakan penguatan dakwah Islam di pesisir Jembrana melalui kajian keagamaan, pemberdayaan UMKM warga sekitar, dan penyelenggaraan Festival Pantai Bali.",
+        "story": (
+            "Assalamualaikum #OrangBaik!\n\n"
+            "Masjid Pantai Bali merupakan salah satu pusat dakwah di Pulau Dewata, khususnya di wilayah Jembrana. Gaung dakwah Islam kami ikhtiarkan, "
+            "tak sebatas melalui agenda keagamaan, tapi juga dikemas dengan berbagai kegiatan, mulai dari pemberdayaan UMKM hingga penyelenggaraan "
+            "Festival Pantai Bali yang rutin terselenggara setahun sekali.\n\n"
+            "Ikhtiar menguatkan dakwah di Pesisir Bali terus kami lakukan. Melalui ajakan kebaikan ini, kami dari Masjid Pantai Bali mengajak Orang Baik "
+            "untuk ambil bagian dalam penguatan dakwah yang akan kami kemas dengan berbagai kegiatan berbasis masjid. Mari bergerak bersama: "
+            "Makmur masjidnya, berdaya jamaah dan warga sekitarnya!"
+        ),
+        "collected": 12450000,
+        "target": 50000000,
+        "status_label": "Program Berkelanjutan · Aktif",
+        "last_update": "Kampanye Resmi Masjid Pantai Nusantara",
+        "highlights": [
+            "Pemberdayaan UMKM & ekonomi warga pesisir",
+            "Penyelenggaraan Festival Pantai Bali tahunan",
+            "Kajian keagamaan, TPQ & literasi Al-Qur'an",
+            "Kegiatan sosial & kolaborasi berbasis masjid",
+        ],
+        "order": 2,
+    },
+]
+
+SEED_NEWS = [
+    {
+        "title": "Hari Santri 2026, Gerakan Wakaf Hadirkan 7 Sumur Bor & Replika Sumur Zamzam di Masjid Pantai Bali",
+        "outlet": "Mozaik Inilah.com",
+        "date": "25 Oktober 2026",
+        "category": "Wakaf & Manasik",
+        "excerpt": "Tujuh sumur bor dan replika Sumur Zamzam diresmikan di Bali Manasik Center Masjid Pantai Bali pada rangkaian Hari Santri 2026 untuk memperkuat edukasi ibadah haji sekaligus penyediaan air bersih warga lintas agama.",
+        "url": "https://mozaik.inilah.com/news/hari-santri-2026-gerakan-wakaf-hadirkan-7-sumur-bor-untuk-warga-bali",
+        "image": "/images/bpkh-3.jpg",
+        "order": 1,
+    },
+    {
+        "title": "Pelabuhan Internasional Pengambengan Diresmikan, Masjid Pantai Bali Punya Prospek Baru Eco-Maritime",
+        "outlet": "Mozaik Inilah.com",
+        "date": "30 September 2026",
+        "category": "Eco-Maritime Masjid",
+        "excerpt": "Pengembangan Pelabuhan Perikanan Internasional Pengambengan memperkuat posisi strategis Masjid Pantai Bali sebagai destinasi wisata religi, pusat manasik haji, dan persinggahan wisatawan mancanegara.",
+        "url": "https://mozaik.inilah.com/news/pelabuhan-internasional-pengambengan-diresmikan-masjid-pantai-bali-punya-prospek-baru",
+        "image": "/images/bpkh-2.jpg",
+        "order": 2,
+    },
+    {
+        "title": "Masjid Pantai Jembrana Dikembangkan Jadi Pusat Wisata Halal dan Ekonomi Syariah",
+        "outlet": "Republika",
+        "date": "26 Agustus 2026",
+        "category": "Ekonomi Syariah",
+        "excerpt": "Kolaborasi bersama BPKH dan pelaku ekosistem haji-umrah mengarahkan kawasan Masjid Pantai Bali sebagai titik temu ibadah, kuliner halal, produk UMKM Jembrana, dan wisata ramah Muslim.",
+        "url": "https://ameera.republika.co.id/berita/tkd07o451/masjid-pantai-jembrana-dikembangkan-jadi-pusat-wisata-halal-dan-ekonomi-syariah",
+        "image": "/images/ruzka-1.jpg",
+        "order": 3,
+    },
+    {
+        "title": "Ketua Umum DMI Jusuf Kalla Resmikan Soft Opening Wisata Religi Masjid Pantai Bali",
+        "outlet": "Dewan Masjid Indonesia (DMI)",
+        "date": "9 Februari 2026",
+        "category": "Peresmian",
+        "excerpt": "Ketua Umum DMI M. Jusuf Kalla meresmikan soft opening Wisata Religi Masjid Pantai Bali dan Bali Manasik Center yang lahir dari kolaborasi pentahelix, dimeriahkan Parade Perahu Layar nelayan Cupel.",
+        "url": "https://dmi.or.id/ketua-umum-dmi-jusuf-kalla-resmikan-soft-opening-wisata-religi-masjid-pantai-bali/",
+        "image": "/images/dmi-3.jpg",
+        "order": 4,
+    },
+    {
+        "title": "Hadirkan Miniatur Tanah Suci, BPKH Resmikan Masjid Pantai Bali Jadi Ikon Wisata Religi Baru",
+        "outlet": "BPKH RI",
+        "date": "7 Februari 2026",
+        "category": "Kemaslahatan BPKH",
+        "excerpt": "Melalui Program Kemaslahatan dari pengembangan Dana Abadi Umat (DAU), BPKH meresmikan finishing pembangunan Masjid Raudhatul Jannah beserta sarana manasik haji terpadu di tepi Selat Bali.",
+        "url": "https://bpkh.go.id/publikasi/siaran-pers/hadirkan-miniatur-tanah-suci-bpkh-resmikan-masjid-pantai-bali-jadi-ikon-wisata-religi-baru",
+        "image": "/images/dtp-2.jpg",
+        "order": 5,
+    },
+    {
+        "title": "Perkuat Wisata Religi, BPKH dan DT Peduli Resmikan Masjid Pantai Bali",
+        "outlet": "DT Peduli",
+        "date": "9 Februari 2026",
+        "category": "Kolaborasi",
+        "excerpt": "DT Peduli sebagai Mitra Kemaslahatan BPKH mengapresiasi kelengkapan fasilitas manasik haji terpadu di lahan 40 are dan konsep Smart Masjid 5E (Edukasi, Ekonomi, Ekologi, Empati, Entertain).",
+        "url": "https://dtpeduli.org/berita/kabar/perkuat-wisata-religi-bpkh-dan-dt-peduli-resmikan-masjid-pantai-bali",
+        "image": "/images/dtp-1.jpg",
+        "order": 6,
+    },
+]
+
 
 async def seed_admin():
     existing = await db.users.find_one({"email": ADMIN_EMAIL})
@@ -448,8 +1194,35 @@ async def seed_agenda():
         logger.info("Agenda seeded with %d items", len(SEED_AGENDA))
 
 
+async def seed_donation_projects():
+    if await db.donation_projects.count_documents({}) == 0:
+        await db.donation_projects.insert_many([dict(item) for item in SEED_DONATION_PROJECTS])
+        logger.info("Donation projects seeded with %d items", len(SEED_DONATION_PROJECTS))
+
+
+async def seed_news():
+    if await db.news_items.count_documents({}) == 0:
+        await db.news_items.insert_many([dict(item) for item in SEED_NEWS])
+        logger.info("News items seeded with %d items", len(SEED_NEWS))
+
+
 @app.on_event("startup")
 async def on_startup():
+    global client, db
+    if mongo_url:
+        try:
+            test_client = AsyncIOMotorClient(mongo_url, serverSelectionTimeoutMS=2500)
+            await test_client.admin.command("ping")
+            client = test_client
+            db = client[db_name]
+            logger.info("Connected to MongoDB at %s (db=%s)", mongo_url, db_name)
+        except Exception as exc:
+            logger.warning("MongoDB unreachable (%s), using persistent local JSON store at %s", exc, ROOT_DIR / ".local_db.json")
+            client = None
+            db = LocalJsonDatabase(ROOT_DIR / ".local_db.json")
+    else:
+        logger.info("MONGO_URL not set, using persistent local JSON store at %s", ROOT_DIR / ".local_db.json")
+
     try:
         await db.users.create_index("email", unique=True)
         await db.user_sessions.create_index("session_token", unique=True)
@@ -458,8 +1231,35 @@ async def on_startup():
         logger.warning("Index creation skipped: %s", exc)
     await seed_admin()
     await seed_agenda()
+    await seed_donation_projects()
+    await seed_news()
 
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
-    client.close()
+    if client is not None:
+        client.close()
+
+
+FRONTEND_BUILD_DIR = ROOT_DIR.parent / "frontend" / "build"
+if FRONTEND_BUILD_DIR.exists():
+    from fastapi.responses import FileResponse
+    from fastapi.staticfiles import StaticFiles
+
+    static_dir = FRONTEND_BUILD_DIR / "static"
+    images_dir = FRONTEND_BUILD_DIR / "images"
+    if static_dir.exists():
+        app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+    if images_dir.exists():
+        app.mount("/images", StaticFiles(directory=str(images_dir)), name="images")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_spa(full_path: str):
+        candidate = (FRONTEND_BUILD_DIR / full_path).resolve()
+        if full_path and candidate.is_file() and str(candidate).startswith(str(FRONTEND_BUILD_DIR.resolve())):
+            return FileResponse(str(candidate))
+        index_file = FRONTEND_BUILD_DIR / "index.html"
+        if index_file.exists():
+            return FileResponse(str(index_file))
+        raise HTTPException(status_code=404, detail="Not Found")
+

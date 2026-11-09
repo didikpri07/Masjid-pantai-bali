@@ -5,10 +5,12 @@ import { Manifesto } from "@/components/Manifesto";
 import { PrayerTimes } from "@/components/PrayerTimes";
 import { Programs } from "@/components/Programs";
 import { Agenda } from "@/components/Agenda";
+import { News } from "@/components/News";
 import { Gallery } from "@/components/Gallery";
 import { Donation } from "@/components/Donation";
 import { Contact } from "@/components/Contact";
 import { Footer } from "@/components/Footer";
+import { WhatsAppFloating } from "@/components/WhatsAppFloating";
 
 export default function Home() {
   return (
@@ -20,10 +22,12 @@ export default function Home() {
       <PrayerTimes />
       <Programs />
       <Agenda />
+      <News />
       <Gallery />
       <Donation />
       <Contact />
       <Footer />
+      <WhatsAppFloating />
     </main>
   );
 }

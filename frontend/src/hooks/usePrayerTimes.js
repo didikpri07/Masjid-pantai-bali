@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
+import { API } from "@/lib/api";
 
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const MAIN_PRAYERS = ["subuh", "dzuhur", "ashar", "maghrib", "isya"];
 const pad = (n) => String(n).padStart(2, "0");
 const toSec = (hhmm) => {

@@ -1,10 +1,12 @@
-import { Instagram, ArrowUp } from "lucide-react";
+import { Instagram, ArrowUp, ShieldCheck } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { NAV_LINKS, SITE } from "@/lib/data";
 import { useScrollTo } from "@/hooks/useLenis";
 import { Logo } from "@/components/Logo";
 
 export const Footer = () => {
   const scrollTo = useScrollTo();
+  const navigate = useNavigate();
   return (
     <footer className="relative overflow-hidden bg-navy text-sand-50" data-testid="site-footer">
       <div className="mx-auto max-w-[1400px] px-6 pb-10 pt-20 lg:px-12">
@@ -56,9 +58,19 @@ export const Footer = () => {
               </a>
             </p>
           </div>
-          <button onClick={() => scrollTo("#beranda")} className="inline-flex items-center gap-2 transition-colors hover:text-gold" data-testid="footer-back-to-top">
-            Kembali ke atas <ArrowUp className="h-3.5 w-3.5" />
-          </button>
+          <div className="flex items-center gap-5">
+            <button
+              type="button"
+              onClick={() => navigate("/admin")}
+              className="inline-flex items-center gap-1.5 text-sand-50/60 transition-colors hover:text-gold"
+              data-testid="footer-admin-link"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" /> Portal Pengurus DKM
+            </button>
+            <button onClick={() => scrollTo("#beranda")} className="inline-flex items-center gap-2 transition-colors hover:text-gold" data-testid="footer-back-to-top">
+              Kembali ke atas <ArrowUp className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </div>
       <p aria-hidden="true" className="pointer-events-none select-none whitespace-nowrap px-6 pb-2 font-display text-[18vw] leading-none text-sand-50/[0.04] lg:px-12">

@@ -2,8 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { CalendarDays, Sparkles, Clock } from "lucide-react";
 import { Reveal, SectionHeading } from "@/components/Reveal";
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+import { API } from "@/lib/api";
 
 export const Agenda = () => {
   const { data: items = [], isLoading } = useQuery({

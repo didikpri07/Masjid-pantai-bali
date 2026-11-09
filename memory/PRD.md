@@ -30,10 +30,11 @@ User choices: sections Hero, Tentang, Jadwal Sholat (otomatis wilayah Bali), Keg
 ## Notes / Placeholders
 - Official brand logo added (2026-07): saved to `src/assets/logo-mpb.jpg` + `public/logo-mpb.jpg`, reusable `<Logo />` component (`src/components/Logo.jsx`) used in Nav, Footer, AdminLogin, AdminDashboard header; also set as browser favicon/apple-touch-icon in `public/index.html`. Replaced the old SVG placeholder mark.
 - Official donation bank account set (2026-07): Bank Syariah Indonesia, no. 7500170071, a.n. Yayasan Masjid Pantai Nusantara (`src/lib/data.js` `DONATION.bank`, `isSample: false` — sample warning removed).
-- No official QRIS image available; QR currently encodes the verified Kitabisa campaign URL.
-- WhatsApp number & opening hours unknown (not displayed).
+- Specific Donation Projects added (2026-11):
+  - `https://kitabisa.com/campaign/sedekahmasjidpantaibali` ("Selesaikan Pembangunan Masjid Pantai Bali")
+  - `https://kitabisa.com/campaign/dakwahpantaibali` ("Kuatkan DAKWAH di Pesisir BALI")
+  - Served via `/api/donation-projects` (with CRUD in Admin Dashboard + static fallback in `src/lib/data.js`), interactive QR switcher, story modal, and overall progress bar.
+- News / Press Coverage section (`src/components/News.jsx` + `/api/news` + Admin CRUD) added with 6 verified national press articles (Mozaik Inilah.com, Republika, DMI, BPKH RI, DT Peduli).
+- Floating WhatsApp Care Center widget (`src/components/WhatsAppFloating.jsx`) + WhatsApp confirmation CTAs added.
+- Migrated away from Emergent-specific dependencies (`@emergentbase/visual-edits`, `emergentintegrations`, `auth.emergentagent.com` redirect, `assets.emergent.sh` scripts) to standard Google Identity Services OAuth 2.0 (`/api/auth/google`), craco `/api` proxy, and resilient MongoDB + persistent local JSON store fallback.
 
-## Backlog
-- P0: Replace bank account/QRIS with official data.
-- P1: Admin view for contact messages (currently public GET, no auth); WhatsApp CTA; agenda/kajian schedule section; news/press section.
-- P2: Multi-language (EN), monthly prayer schedule download, Instagram feed embed, donation progress bar.

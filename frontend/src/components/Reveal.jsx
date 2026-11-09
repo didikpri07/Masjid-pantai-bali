@@ -2,12 +2,22 @@ import { motion } from "framer-motion";
 
 export const EASE = [0.16, 1, 0.3, 1];
 
+const isSandboxed = (() => {
+  try {
+    const p = window.location.protocol;
+    return p === "about:" || p === "blob:" || p === "data:" || window.location.origin === "null";
+  } catch {
+    return true;
+  }
+})();
+
 export const Reveal = ({ children, delay = 0, y = 36, className = "", once = true, ...rest }) => (
   <motion.div
     className={className}
-    initial={{ opacity: 0, y }}
-    whileInView={{ opacity: 1, y: 0 }}
-    viewport={{ once, margin: "-8% 0px" }}
+    initial={isSandboxed ? { opacity: 1, y: 0 } : { opacity: 0, y }}
+    animate={isSandboxed ? { opacity: 1, y: 0 } : undefined}
+    whileInView={isSandboxed ? undefined : { opacity: 1, y: 0 }}
+    viewport={isSandboxed ? undefined : { once, margin: "-8% 0px" }}
     transition={{ duration: 0.9, delay, ease: EASE }}
     {...rest}
   >
