@@ -211,6 +211,12 @@ db_name = os.environ.get('DB_NAME', 'masjid_pantai_bali')
 client: Optional[AsyncIOMotorClient] = None
 DEFAULT_DB_FILE = Path("/tmp/.local_db.json") if os.environ.get("VERCEL") else (ROOT_DIR / ".local_db.json")
 LOCAL_DB_FILE = Path(os.environ.get("LOCAL_DB_PATH", DEFAULT_DB_FILE))
+if os.environ.get("VERCEL") and not LOCAL_DB_FILE.exists() and (ROOT_DIR / ".local_db.json").exists():
+    try:
+        import shutil
+        shutil.copy2(ROOT_DIR / ".local_db.json", LOCAL_DB_FILE)
+    except Exception:
+        pass
 db: Any = LocalJsonDatabase(LOCAL_DB_FILE)
 
 # ---------------- Auth config ----------------
