@@ -16,7 +16,13 @@ export const News = () => {
     retry: 1,
   });
 
-  const items = (apiNews?.length ? apiNews : NEWS_FALLBACK).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+  const items = (apiNews?.length ? apiNews : NEWS_FALLBACK).slice().sort((a, b) => {
+    const diff = (Number(a.order) || 1) - (Number(b.order) || 1);
+    if (diff !== 0) return diff;
+    const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+    const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+    return timeB - timeA;
+  });
   const categories = ["Semua", ...Array.from(new Set(items.map((item) => item.category).filter(Boolean)))];
 
   const filtered = selectedCategory === "Semua" ? items : items.filter((item) => item.category === selectedCategory);
@@ -74,6 +80,11 @@ export const News = () => {
                   src={featured.image}
                   alt={featured.title}
                   loading="lazy"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = "/images/bpkh-3.jpg";
+                  }}
                   className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-navy/70 via-navy/15 to-transparent" />
@@ -137,6 +148,11 @@ export const News = () => {
                           src={item.image}
                           alt={item.title}
                           loading="lazy"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = "/images/dtp-1.jpg";
+                          }}
                           className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-navy/60 via-transparent to-transparent" />

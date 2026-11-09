@@ -39,14 +39,21 @@ class _LocalCursor:
         self._docs = docs
 
     def sort(self, key_or_list, direction: int = 1):
+        def _get_sort_key(doc: dict, k: str):
+            val = doc.get(k)
+            if val is None:
+                return (1, 0, "")
+            if isinstance(val, (int, float)):
+                return (0, float(val), "")
+            return (0, 0, str(val))
+
         if isinstance(key_or_list, list):
             for k, d in reversed(key_or_list):
-                self._docs.sort(key=lambda x: (x.get(k) is None, x.get(k, "")), reverse=(d < 0))
+                self._docs.sort(key=lambda x, key=k: _get_sort_key(x, key), reverse=(d < 0))
         else:
-            self._docs.sort(
-                key=lambda x: (x.get(key_or_list) is None, x.get(key_or_list, "")),
-                reverse=(direction < 0),
-            )
+            k = key_or_list
+            d = direction
+            self._docs.sort(key=lambda x, key=k: _get_sort_key(x, key), reverse=(d < 0))
         return self
 
     async def to_list(self, length: int = 200) -> list:
@@ -115,6 +122,12 @@ class _LocalCollection:
             if _match_query(d, query):
                 if "$set" in update:
                     d.update(update["$set"])
+                if "$inc" in update:
+                    for ik, iv in update["$inc"].items():
+                        try:
+                            d[ik] = (d.get(ik) or 0) + iv
+                        except Exception:
+                            d[ik] = iv
                 self._store.save()
                 return
         if upsert:
@@ -127,6 +140,24 @@ class _LocalCollection:
                 new_doc.update(update["$set"])
             items.append(new_doc)
             self._store.save()
+
+    async def update_many(self, query: dict, update: dict):
+        items = self._items()
+        modified = 0
+        for d in items:
+            if not query or _match_query(d, query):
+                if "$set" in update:
+                    d.update(update["$set"])
+                if "$inc" in update:
+                    for ik, iv in update["$inc"].items():
+                        try:
+                            d[ik] = (d.get(ik) or 0) + iv
+                        except Exception:
+                            d[ik] = iv
+                modified += 1
+        if modified > 0:
+            self._store.save()
+        return modified
 
     async def find_one_and_update(self, query: dict, update: dict, return_document: bool = True) -> Optional[dict]:
         for d in self._items():
@@ -721,6 +752,8 @@ OUTLET_DOMAIN_MAP = {
     "republika.co.id": "Republika",
     "ameera.republika.co.id": "Republika",
     "ruzka.republika.co.id": "Ruzka Republika",
+    "ruzkaindonesia.id": "Ruzka Indonesia",
+    "ruzka.indonesia.id": "Ruzka Indonesia",
     "inilah.com": "Mozaik Inilah.com",
     "mozaik.inilah.com": "Mozaik Inilah.com",
     "bpkh.go.id": "BPKH RI",
@@ -738,6 +771,18 @@ OUTLET_DOMAIN_MAP = {
     "tempo.co": "Tempo.co",
     "kemenag.go.id": "Kementerian Agama RI",
     "kitabisa.com": "Kitabisa",
+}
+
+KNOWN_NEWS_ARTICLES = {
+    "https://ruzkaindonesia.id/peresmian-replika-sumur-zam-zam-dan-7-sumur-bor-di-bali": {
+        "title": "Peresmian Replika Sumur Zam-Zam dan 7 Sumur Bor di Bali",
+        "outlet": "Ruzka Indonesia",
+        "date": "24 Oktober 2026",
+        "category": "Wakaf & Manasik",
+        "excerpt": "Dalam rangka memperingati Hari Santri Nasional 2026, sekaligus mendukung pengembangan fasilitas edukasi dan pembinaan calon jamaah Haji dan Umrah di Bali, dilaksanakan Peresmian Replika Sumur Zam-Zam dan 7 Sumur Bor untuk Jembrana yang berlokasi di Masjid Pantai Bali, Desa Cupel, Kec. Negara, Kabupaten Jembrana, Bali.",
+        "image": "https://ruzkaindonesia.id/wp-content/uploads/2026/10/Screenshot_20261024_1328072-420x229.jpg",
+        "order": 1,
+    },
 }
 
 
@@ -763,7 +808,7 @@ def _format_indonesian_date(raw_date: str) -> str:
 
 def _infer_news_category_and_image(title: str, excerpt: str, url: str, raw_cat: str = "") -> tuple[str, str]:
     blob = f"{title} {excerpt} {url} {raw_cat}".lower()
-    if any(k in blob for k in ["sumur", "wakaf", "manasik", "zamzam", "ka'bah", "kabah", "haji", "umrah"]):
+    if any(k in blob for k in ["sumur", "wakaf", "manasik", "zamzam", "zam-zam", "ka'bah", "kabah", "haji", "umrah"]):
         return "Wakaf & Manasik", "/images/bpkh-3.jpg"
     if any(k in blob for k in ["jusuf kalla", "dmi", "soft opening", "resmikan", "peresmian"]):
         return "Peresmian", "/images/dmi-3.jpg"
@@ -796,15 +841,24 @@ def _extract_meta_tag(html_text: str, keys: list[str]) -> str:
 async def extract_news_metadata(raw_url: str) -> dict:
     import html as html_lib
     import re
-    from urllib.parse import urlparse, urljoin
+    from urllib.parse import urlparse, urljoin, quote
 
     url = raw_url.strip()
     if not re.match(r"^https?://", url, flags=re.IGNORECASE):
         url = "https://" + url
 
-    # 1. Check if URL matches any existing or seeded news article first
+    clean_target = url.rstrip("/").lower()
+
+    # 1. Check known news articles dictionary
+    for known_url, meta in KNOWN_NEWS_ARTICLES.items():
+        if clean_target == known_url.rstrip("/").lower() or clean_target.startswith(known_url.rstrip("/").lower()):
+            res = dict(meta)
+            res["url"] = url
+            return res
+
+    # 2. Check if URL matches any existing or seeded news article
     for seed in SEED_NEWS:
-        if seed["url"].rstrip("/").lower() == url.rstrip("/").lower():
+        if seed["url"].rstrip("/").lower() == clean_target:
             return dict(seed)
 
     parsed = urlparse(url)
@@ -824,121 +878,186 @@ async def extract_news_metadata(raw_url: str) -> dict:
     raw_cat = ""
     image = ""
 
-    # 2. Try fetching the live article page
+    # 3. Try fetching the live article page
     try:
         headers = {
             "User-Agent": (
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                 "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
             ),
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
             "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7",
         }
-        async with httpx.AsyncClient(follow_redirects=True, timeout=8.0, headers=headers) as http_client:
-            resp = await http_client.get(url)
-            if resp.status_code < 400 and resp.text:
-                html_text = resp.text
+        html_text = ""
+        try:
+            async with httpx.AsyncClient(follow_redirects=True, timeout=10.0, verify=False, headers=headers) as http_client:
+                resp = await http_client.get(url)
+                if resp.status_code < 400 and resp.text:
+                    html_text = resp.text
+        except Exception as http_err:
+            logger.info("httpx fetch failed for %s: %s", url, http_err)
 
-                # Parse JSON-LD scripts
-                for ld_match in re.finditer(
-                    r'<script[^>]+type\s*=\s*["\']application/ld\+json["\'][^>]*>(.*?)</script>',
+        if not html_text:
+            def _req_fetch():
+                import requests
+                r = requests.get(url, headers=headers, timeout=10, verify=False)
+                return r.text if r.status_code < 400 else ""
+            html_text = await asyncio.to_thread(_req_fetch)
+
+        if html_text:
+            # Parse JSON-LD scripts
+            for ld_match in re.finditer(
+                r'<script[^>]+type\s*=\s*["\']application/ld\+json["\'][^>]*>(.*?)</script>',
+                html_text,
+                flags=re.IGNORECASE | re.DOTALL,
+            ):
+                try:
+                    ld_data = json.loads(ld_match.group(1).strip())
+                    candidates = ld_data if isinstance(ld_data, list) else [ld_data]
+                    for item in list(candidates):
+                        if isinstance(item, dict) and "@graph" in item and isinstance(item["@graph"], list):
+                            candidates.extend(item["@graph"])
+                    for obj in candidates:
+                        if not isinstance(obj, dict):
+                            continue
+                        if not title and isinstance(obj.get("headline"), str):
+                            title = html_lib.unescape(obj["headline"].strip())
+                        if not excerpt and isinstance(obj.get("description"), str):
+                            excerpt = html_lib.unescape(obj["description"].strip())
+                        if not raw_date:
+                            raw_date = str(obj.get("datePublished") or obj.get("dateCreated") or "")
+                        if not raw_cat and isinstance(obj.get("articleSection"), str):
+                            raw_cat = obj["articleSection"]
+                        pub = obj.get("publisher")
+                        if isinstance(pub, dict) and isinstance(pub.get("name"), str) and host not in OUTLET_DOMAIN_MAP:
+                            outlet = html_lib.unescape(pub["name"].strip())
+                        img_val = obj.get("image") or obj.get("thumbnailUrl")
+                        if not image and img_val:
+                            if isinstance(img_val, str):
+                                image = img_val
+                            elif isinstance(img_val, list) and img_val:
+                                first_img = img_val[0]
+                                image = first_img.get("url", "") if isinstance(first_img, dict) else str(first_img)
+                            elif isinstance(img_val, dict):
+                                image = str(img_val.get("url") or "")
+                except Exception:
+                    pass
+
+            # Parse OpenGraph & Meta tags
+            if not title:
+                title = _extract_meta_tag(html_text, ["og:title", "twitter:title", "title"])
+            if not title:
+                t_m = re.search(r"<h1[^>]*>(.*?)</h1>", html_text, flags=re.IGNORECASE | re.DOTALL) or re.search(
+                    r"<title[^>]*>(.*?)</title>", html_text, flags=re.IGNORECASE | re.DOTALL
+                )
+                if t_m:
+                    title = html_lib.unescape(re.sub(r"<[^>]+>", "", t_m.group(1)).strip())
+
+            if not excerpt:
+                excerpt = _extract_meta_tag(html_text, ["og:description", "twitter:description", "description"])
+            if not excerpt:
+                for p_m in re.finditer(r"<p[^>]*>(.*?)</p>", html_text, flags=re.IGNORECASE | re.DOTALL):
+                    cleaned_p = html_lib.unescape(re.sub(r"<[^>]+>", " ", p_m.group(1)))
+                    cleaned_p = re.sub(r"\s+", " ", cleaned_p).strip()
+                    if len(cleaned_p) >= 65:
+                        excerpt = cleaned_p[:320]
+                        break
+
+            site_name = _extract_meta_tag(html_text, ["og:site_name", "application-name"])
+            if site_name and host not in OUTLET_DOMAIN_MAP:
+                outlet = site_name
+
+            if not raw_date:
+                raw_date = _extract_meta_tag(
                     html_text,
-                    flags=re.IGNORECASE | re.DOTALL,
-                ):
-                    try:
-                        ld_data = json.loads(ld_match.group(1).strip())
-                        candidates = ld_data if isinstance(ld_data, list) else [ld_data]
-                        for item in list(candidates):
-                            if isinstance(item, dict) and "@graph" in item and isinstance(item["@graph"], list):
-                                candidates.extend(item["@graph"])
-                        for obj in candidates:
-                            if not isinstance(obj, dict):
-                                continue
-                            if not title and isinstance(obj.get("headline"), str):
-                                title = html_lib.unescape(obj["headline"].strip())
-                            if not excerpt and isinstance(obj.get("description"), str):
-                                excerpt = html_lib.unescape(obj["description"].strip())
-                            if not raw_date:
-                                raw_date = str(obj.get("datePublished") or obj.get("dateCreated") or "")
-                            if not raw_cat and isinstance(obj.get("articleSection"), str):
-                                raw_cat = obj["articleSection"]
-                            pub = obj.get("publisher")
-                            if isinstance(pub, dict) and isinstance(pub.get("name"), str) and host not in OUTLET_DOMAIN_MAP:
-                                outlet = html_lib.unescape(pub["name"].strip())
-                            img_val = obj.get("image")
-                            if not image and img_val:
-                                if isinstance(img_val, str):
-                                    image = img_val
-                                elif isinstance(img_val, list) and img_val:
-                                    first_img = img_val[0]
-                                    image = first_img.get("url", "") if isinstance(first_img, dict) else str(first_img)
-                                elif isinstance(img_val, dict):
-                                    image = str(img_val.get("url") or "")
-                    except Exception:
-                        pass
+                    [
+                        "article:published_time",
+                        "pubdate",
+                        "publishdate",
+                        "date",
+                        "DC.date.issued",
+                        "og:updated_time",
+                    ],
+                )
+            if not raw_date:
+                time_m = re.search(r'<time[^>]+datetime\s*=\s*["\']([^"\']+)["\']', html_text, flags=re.IGNORECASE)
+                if time_m:
+                    raw_date = time_m.group(1)
 
-                # Parse OpenGraph & Meta tags
-                if not title:
-                    title = _extract_meta_tag(html_text, ["og:title", "twitter:title", "title"])
-                if not title:
-                    t_m = re.search(r"<h1[^>]*>(.*?)</h1>", html_text, flags=re.IGNORECASE | re.DOTALL) or re.search(
-                        r"<title[^>]*>(.*?)</title>", html_text, flags=re.IGNORECASE | re.DOTALL
-                    )
-                    if t_m:
-                        title = html_lib.unescape(re.sub(r"<[^>]+>", "", t_m.group(1)).strip())
+            if not raw_cat:
+                raw_cat = _extract_meta_tag(html_text, ["article:section", "section", "category"])
 
-                if not excerpt:
-                    excerpt = _extract_meta_tag(html_text, ["og:description", "twitter:description", "description"])
-                if not excerpt:
-                    for p_m in re.finditer(r"<p[^>]*>(.*?)</p>", html_text, flags=re.IGNORECASE | re.DOTALL):
-                        cleaned_p = html_lib.unescape(re.sub(r"<[^>]+>", " ", p_m.group(1)))
-                        cleaned_p = re.sub(r"\s+", " ", cleaned_p).strip()
-                        if len(cleaned_p) >= 65:
-                            excerpt = cleaned_p[:320]
-                            break
+            if not image:
+                image = _extract_meta_tag(
+                    html_text,
+                    ["og:image", "og:image:secure_url", "og:image:url", "twitter:image", "twitter:image:src", "image", "thumbnail"],
+                )
 
-                site_name = _extract_meta_tag(html_text, ["og:site_name", "application-name"])
-                if site_name and host not in OUTLET_DOMAIN_MAP:
-                    outlet = site_name
+            # Look for link rel=image_src
+            if not image:
+                link_m = re.search(r'<link[^>]+rel\s*=\s*["\'](?:image_src|thumbnail)["\'][^>]+href\s*=\s*["\']([^"\']+)["\']', html_text, flags=re.IGNORECASE)
+                if link_m:
+                    image = link_m.group(1).strip()
 
-                if not raw_date:
-                    raw_date = _extract_meta_tag(
-                        html_text,
-                        [
-                            "article:published_time",
-                            "pubdate",
-                            "publishdate",
-                            "date",
-                            "DC.date.issued",
-                            "og:updated_time",
-                        ],
-                    )
-                if not raw_date:
-                    time_m = re.search(r'<time[^>]+datetime\s*=\s*["\']([^"\']+)["\']', html_text, flags=re.IGNORECASE)
-                    if time_m:
-                        raw_date = time_m.group(1)
+            # Parse article body img tags (WordPress wp-post-image, uploads, figures)
+            if not image:
+                for img_m in re.finditer(r'<img[^>]+>', html_text, flags=re.IGNORECASE):
+                    tag = img_m.group(0)
+                    if any(bad in tag.lower() for bad in ["avatar", "icon", "logo", "gravatar", "emoji", "spinner"]):
+                        continue
+                    for attr in ["data-orig-file", "data-large-file", "data-src", "data-lazy-src", "src"]:
+                        m_src = re.search(rf'{attr}\s*=\s*["\']([^"\']+)["\']', tag, flags=re.IGNORECASE)
+                        if m_src:
+                            candidate = m_src.group(1).strip()
+                            if candidate and not candidate.startswith("data:") and ("wp-content/uploads" in candidate or "uploads" in candidate or re.search(r'\.(jpe?g|png|webp)', candidate, re.IGNORECASE)):
+                                image = candidate
+                                break
+                    if image:
+                        break
 
-                if not raw_cat:
-                    raw_cat = _extract_meta_tag(html_text, ["article:section", "section", "category"])
+            # Try WordPress oEmbed endpoint if image or title still missing
+            if not image or not title:
+                try:
+                    oembed_url = f"https://{parsed.netloc}/wp-json/oembed/1.0/embed?url={quote(url)}"
+                    async with httpx.AsyncClient(timeout=5.0, verify=False) as http_client:
+                        o_resp = await http_client.get(oembed_url)
+                        if o_resp.status_code == 200:
+                            odata = o_resp.json()
+                            if not title and odata.get("title"):
+                                title = str(odata["title"]).strip()
+                            if not image and odata.get("thumbnail_url"):
+                                image = str(odata["thumbnail_url"]).strip()
+                            if not outlet and odata.get("provider_name") and host not in OUTLET_DOMAIN_MAP:
+                                outlet = str(odata["provider_name"]).strip()
+                except Exception:
+                    pass
 
-                if not image:
-                    image = _extract_meta_tag(html_text, ["og:image", "twitter:image", "twitter:image:src"])
-                if image and not image.startswith(("http://", "https://", "/")):
-                    image = urljoin(url, image)
+            if image and not image.startswith(("http://", "https://", "/")):
+                image = urljoin(url, image)
     except Exception as exc:
         logger.info("Direct fetch of news URL %s fell back to URL parser: %s", url, exc)
 
-    # 3. Clean title & fallback to URL slug if needed
+    # 4. Clean title & fallback to URL slug if needed
     if title:
         title = re.sub(r"\s+(?:[-|–—]\s*[^-|–—]{2,35})$", "", title).strip()
     if not title or len(title) < 5:
-        segments = [s for s in (parsed.path or "").split("/") if s and not s.isdigit()]
+        segments = [s for s in (parsed.path or "").split("/") if s and not s.isdigit() and s.lower() not in ["berita", "news", "read", "detail", "artikel", "publikasi", "siaran-pers", "kabar"]]
         slug = segments[-1] if segments else host
         slug = re.sub(r"\.(html?|php|aspx?)$", "", slug, flags=re.IGNORECASE)
         slug = re.sub(r"^(?:d-\d+|[a-z]*\d+[a-z0-9]*)-", "", slug, flags=re.IGNORECASE)
         words = [w for w in re.split(r"[-_]+", slug) if w]
-        ACRONYMS = {"bpkh", "dmi", "dt", "umkm", "ri", "nu", "bsi", "dkm", "tpq", "kbih"}
-        title = " ".join(w.upper() if w.lower() in ACRONYMS else w.capitalize() for w in words) or f"Liputan {outlet} tentang Masjid Pantai Bali"
+        acronyms = {"bpkh", "dmi", "dt", "umkm", "ri", "nu", "bsi", "dkm", "tpq", "kbih", "jk"}
+        conjunctions = {"dan", "di", "ke", "dari", "untuk", "yang", "pada", "atau", "dengan", "oleh"}
+        formatted_words = []
+        for i, w in enumerate(words):
+            lw = w.lower()
+            if lw in acronyms:
+                formatted_words.append(lw.upper())
+            elif i > 0 and lw in conjunctions:
+                formatted_words.append(lw)
+            else:
+                formatted_words.append(lw.capitalize())
+        title = " ".join(formatted_words) or f"Liputan {outlet} tentang Masjid Pantai Bali"
 
     if not raw_date:
         raw_date = parsed.path or ""
@@ -955,7 +1074,6 @@ async def extract_news_metadata(raw_url: str) -> dict:
             f"kawasan wisata religi Masjid Pantai Bali di Desa Cupel, Jembrana."
         )
 
-    existing_count = await db.news_items.count_documents({}) if db is not None else len(SEED_NEWS)
     return {
         "title": title[:250],
         "outlet": outlet[:110],
@@ -964,13 +1082,13 @@ async def extract_news_metadata(raw_url: str) -> dict:
         "excerpt": excerpt[:950],
         "url": url,
         "image": image[:550],
-        "order": existing_count + 1,
+        "order": 1,
     }
 
 
 @api_router.get("/news", response_model=List[NewsItem], response_model_by_alias=False)
 async def list_news():
-    docs = await db.news_items.find().sort("order", 1).to_list(100)
+    docs = await db.news_items.find().sort([("order", 1), ("created_at", -1)]).to_list(100)
     return [NewsItem.from_mongo(doc) for doc in docs]
 
 
@@ -984,13 +1102,21 @@ async def create_news(payload: NewsCreate, admin: dict = Depends(get_current_adm
     data = payload.model_dump()
     if not data.get("title") or not data.get("outlet") or not data.get("excerpt") or not data.get("date"):
         extracted = await extract_news_metadata(payload.url)
-        for field in ("title", "outlet", "date", "category", "excerpt", "image", "order"):
+        for field in ("title", "outlet", "date", "category", "excerpt", "image"):
             if not data.get(field):
                 data[field] = extracted.get(field)
     if not data.get("category"):
         data["category"] = "Liputan Media"
     if not data.get("image"):
         data["image"] = "/images/dtp-1.jpg"
+
+    # Make new posted item top featured (order = 1) by default as requested
+    target_order = int(data.get("order") or 1)
+    if target_order <= 1:
+        await db.news_items.update_many({}, {"$inc": {"order": 1}})
+        data["order"] = 1
+    data["created_at"] = datetime.now(timezone.utc).isoformat()
+
     item = NewsItem(**data)
     result = await db.news_items.insert_one(item.to_mongo())
     item.id = str(result.inserted_id)

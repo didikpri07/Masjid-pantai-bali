@@ -282,6 +282,18 @@ export const DONATION_PROJECTS_FALLBACK = [
 
 export const NEWS_FALLBACK = [
   {
+    id: "news-ruzka",
+    title: "Peresmian Replika Sumur Zam-Zam dan 7 Sumur Bor di Bali",
+    outlet: "Ruzka Indonesia",
+    date: "24 Oktober 2026",
+    category: "Wakaf & Manasik",
+    excerpt:
+      "Dalam rangka memperingati Hari Santri Nasional 2026, sekaligus mendukung pengembangan fasilitas edukasi dan pembinaan calon jamaah Haji dan Umrah di Bali, dilaksanakan Peresmian Replika Sumur Zam-Zam dan 7 Sumur Bor untuk Jembrana yang berlokasi di Masjid Pantai Bali, Desa Cupel, Kec. Negara, Kabupaten Jembrana, Bali.",
+    url: "https://ruzkaindonesia.id/peresmian-replika-sumur-zam-zam-dan-7-sumur-bor-di-bali/",
+    image: "https://ruzkaindonesia.id/wp-content/uploads/2026/10/Screenshot_20261024_1328072-420x229.jpg",
+    order: 1,
+  },
+  {
     id: "news-1",
     title: "Hari Santri 2026, Gerakan Wakaf Hadirkan 7 Sumur Bor & Replika Sumur Zamzam di Masjid Pantai Bali",
     outlet: "Mozaik Inilah.com",
@@ -291,7 +303,7 @@ export const NEWS_FALLBACK = [
       "Tujuh sumur bor dan replika Sumur Zamzam diresmikan di Bali Manasik Center Masjid Pantai Bali pada rangkaian Hari Santri 2026 untuk memperkuat edukasi ibadah haji sekaligus penyediaan air bersih warga lintas agama.",
     url: "https://mozaik.inilah.com/news/hari-santri-2026-gerakan-wakaf-hadirkan-7-sumur-bor-untuk-warga-bali",
     image: "/images/bpkh-3.jpg",
-    order: 1,
+    order: 2,
   },
   {
     id: "news-2",
@@ -303,7 +315,7 @@ export const NEWS_FALLBACK = [
       "Pengembangan Pelabuhan Perikanan Internasional Pengambengan memperkuat posisi strategis Masjid Pantai Bali sebagai destinasi wisata religi, pusat manasik haji, dan persinggahan wisatawan mancanegara.",
     url: "https://mozaik.inilah.com/news/pelabuhan-internasional-pengambengan-diresmikan-masjid-pantai-bali-punya-prospek-baru",
     image: "/images/bpkh-2.jpg",
-    order: 2,
+    order: 3,
   },
   {
     id: "news-3",
@@ -315,7 +327,7 @@ export const NEWS_FALLBACK = [
       "Kolaborasi bersama BPKH dan pelaku ekosistem haji-umrah mengarahkan kawasan Masjid Pantai Bali sebagai titik temu ibadah, kuliner halal, produk UMKM Jembrana, dan wisata ramah Muslim.",
     url: "https://ameera.republika.co.id/berita/tkd07o451/masjid-pantai-jembrana-dikembangkan-jadi-pusat-wisata-halal-dan-ekonomi-syariah",
     image: "/images/ruzka-1.jpg",
-    order: 3,
+    order: 4,
   },
   {
     id: "news-4",
@@ -327,7 +339,7 @@ export const NEWS_FALLBACK = [
       "Ketua Umum DMI M. Jusuf Kalla meresmikan soft opening Wisata Religi Masjid Pantai Bali dan Bali Manasik Center yang lahir dari kolaborasi pentahelix, dimeriahkan Parade Perahu Layar nelayan Cupel.",
     url: "https://dmi.or.id/ketua-umum-dmi-jusuf-kalla-resmikan-soft-opening-wisata-religi-masjid-pantai-bali/",
     image: "/images/dmi-3.jpg",
-    order: 4,
+    order: 5,
   },
   {
     id: "news-5",
@@ -339,7 +351,7 @@ export const NEWS_FALLBACK = [
       "Melalui Program Kemaslahatan dari pengembangan Dana Abadi Umat (DAU), BPKH meresmikan finishing pembangunan Masjid Raudhatul Jannah beserta sarana manasik haji terpadu di tepi Selat Bali.",
     url: "https://bpkh.go.id/publikasi/siaran-pers/hadirkan-miniatur-tanah-suci-bpkh-resmikan-masjid-pantai-bali-jadi-ikon-wisata-religi-baru",
     image: "/images/dtp-2.jpg",
-    order: 5,
+    order: 6,
   },
   {
     id: "news-6",
@@ -351,7 +363,7 @@ export const NEWS_FALLBACK = [
       "DT Peduli sebagai Mitra Kemaslahatan BPKH mengapresiasi kelengkapan fasilitas manasik haji terpadu di lahan 40 are dan konsep Smart Masjid 5E (Edukasi, Ekonomi, Ekologi, Empati, Entertain).",
     url: "https://dtpeduli.org/berita/kabar/perkuat-wisata-religi-bpkh-dan-dt-peduli-resmikan-masjid-pantai-bali",
     image: "/images/dtp-1.jpg",
-    order: 6,
+    order: 7,
   },
 ];
 

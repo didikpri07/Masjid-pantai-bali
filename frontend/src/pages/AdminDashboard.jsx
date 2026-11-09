@@ -469,11 +469,11 @@ function DonationProjectForm({ initial, onDone }) {
 async function fetchExtractedNews(url, nextOrder = 1) {
   try {
     const { data } = await api.post("/news/extract", { url });
-    if (data && data.title) return { ...data, order: data.order || nextOrder };
+    if (data && data.title) return { ...data, order: data.order || nextOrder || 1 };
   } catch {
     // Fallback to client-side extractor if backend endpoint is unreachable
   }
-  return extractNewsFromUrl(url, nextOrder);
+  return extractNewsFromUrl(url, nextOrder || 1);
 }
 
 function NewsTab() {
@@ -482,10 +482,14 @@ function NewsTab() {
   const [quickUrl, setQuickUrl] = useState("");
   const [extracting, setExtracting] = useState(false);
 
-  const { data: items = [], isLoading } = useQuery({
+  const { data: rawItems = [], isLoading } = useQuery({
     queryKey: ["admin-news"],
     queryFn: async () => (await api.get("/news")).data,
   });
+
+  const items = [...rawItems].sort(
+    (a, b) => (Number(a.order) || 1) - (Number(b.order) || 1) || new Date(b.created_at || 0) - new Date(a.created_at || 0)
+  );
 
   const remove = useMutation({
     mutationFn: (id) => api.delete(`/news/${id}`),
@@ -505,9 +509,9 @@ function NewsTab() {
     }
     setExtracting(true);
     try {
-      const extracted = await fetchExtractedNews(quickUrl.trim(), items.length + 1);
+      const extracted = await fetchExtractedNews(quickUrl.trim(), 1);
       await api.post("/news", extracted);
-      toast.success("Berita berhasil ditarik & disimpan!", {
+      toast.success("Berita berhasil ditarik & disimpan sebagai Liputan Utama!", {
         description: `${extracted.outlet} · "${extracted.title}"`,
       });
       setQuickUrl("");
@@ -529,7 +533,7 @@ function NewsTab() {
     }
     setExtracting(true);
     try {
-      const extracted = await fetchExtractedNews(quickUrl.trim(), items.length + 1);
+      const extracted = await fetchExtractedNews(quickUrl.trim(), 1);
       setEditing(extracted);
       setQuickUrl("");
       toast.success("Data artikel berhasil diambil", {
@@ -549,7 +553,7 @@ function NewsTab() {
       {editing !== null ? (
         <NewsForm
           initial={editing.id ? editing : editing.url ? editing : null}
-          nextOrder={items.length + 1}
+          nextOrder={1}
           onDone={() => setEditing(null)}
         />
       ) : (
@@ -563,7 +567,7 @@ function NewsTab() {
                 <Sparkles className="h-4 w-4" /> Tambah Berita Otomatis dari URL Artikel
               </span>
               <span className="text-xs text-sand-50/70">
-                Otomatis mengambil Judul, Media, Tanggal, Kategori, Foto & Ringkasan
+                Otomatis mengambil Judul, Media, Tanggal, Kategori, Foto & Ringkasan (Default Liputan Utama Teratas)
               </span>
             </div>
 
@@ -575,7 +579,7 @@ function NewsTab() {
                   required
                   value={quickUrl}
                   onChange={(e) => setQuickUrl(e.target.value)}
-                  placeholder="Tempel link artikel berita (mis. https://www.detik.com/... atau https://republika.co.id/...)"
+                  placeholder="Tempel link artikel berita (mis. https://ruzkaindonesia.id/... atau https://www.detik.com/...)"
                   className="w-full rounded-2xl border border-white/20 bg-sand-50 py-3.5 pl-11 pr-4 text-sm text-navy placeholder:text-slate-400 focus:border-gold focus:outline-none"
                   data-testid="news-quick-url-input"
                 />
@@ -608,13 +612,25 @@ function NewsTab() {
                 type="button"
                 onClick={() =>
                   setQuickUrl(
+                    "https://ruzkaindonesia.id/peresmian-replika-sumur-zam-zam-dan-7-sumur-bor-di-bali/"
+                  )
+                }
+                className="rounded-full border border-sand-50/25 bg-white/10 px-3 py-1 text-[11px] hover:border-gold hover:text-gold"
+                data-testid="news-sample-url-ruzka"
+              >
+                + Contoh Ruzka Indonesia (Wakaf Sumur Zam-Zam)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setQuickUrl(
                     "https://www.detik.com/bali/berita/2026/02/10/masjid-pantai-bali-jembrana-punya-miniatur-kabah-dan-manasik-haji-terpadu"
                   )
                 }
                 className="rounded-full border border-sand-50/25 bg-white/10 px-3 py-1 text-[11px] hover:border-gold hover:text-gold"
                 data-testid="news-sample-url-detik"
               >
-                + Contoh Artikel Detik.com
+                + Contoh Detik.com
               </button>
               <button
                 type="button"
@@ -626,14 +642,14 @@ function NewsTab() {
                 className="rounded-full border border-sand-50/25 bg-white/10 px-3 py-1 text-[11px] hover:border-gold hover:text-gold"
                 data-testid="news-sample-url-antara"
               >
-                + Contoh Artikel ANTARA Bali
+                + Contoh ANTARA Bali
               </button>
             </div>
           </div>
 
           <div className="flex items-center justify-between">
             <p className="text-xs text-slate-500">Atau tambahkan / edit data liputan secara manual:</p>
-            <button onClick={() => setEditing({})} className="btn-ghost !px-4 !py-2 text-xs" data-testid="news-add-button">
+            <button onClick={() => setEditing({ order: 1 })} className="btn-ghost !px-4 !py-2 text-xs" data-testid="news-add-button">
               <Plus className="h-3.5 w-3.5" /> Form Manual Lengkap
             </button>
           </div>
@@ -644,7 +660,7 @@ function NewsTab() {
         <p className="mt-6 text-sm text-slate-500">Memuat berita…</p>
       ) : (
         <div className="mt-6 space-y-4">
-          {items.map((it) => (
+          {items.map((it, idx) => (
             <article key={it.id} className="rounded-3xl border border-navy/10 bg-white p-5 sm:p-6" data-testid={`admin-news-card-${it.id}`}>
               <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
@@ -652,11 +668,21 @@ function NewsTab() {
                     <img
                       src={it.image}
                       alt={it.title}
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = "/images/dtp-1.jpg";
+                      }}
                       className="h-24 w-full shrink-0 rounded-2xl bg-navy object-cover sm:w-36"
                     />
                   )}
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
+                      {idx === 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-navy">
+                          <Sparkles className="h-3 w-3" /> Liputan Utama
+                        </span>
+                      )}
                       <span className="eyebrow text-teal">{it.outlet} · {it.date}</span>
                       {it.category && (
                         <span className="rounded-full bg-sand-100 px-2.5 py-0.5 text-[11px] font-semibold text-navy">
@@ -698,7 +724,7 @@ function NewsTab() {
 function NewsForm({ initial, nextOrder = 1, onDone }) {
   const qc = useQueryClient();
   const isEdit = Boolean(initial?.id);
-  const [form, setForm] = useState(initial ? { ...EMPTY_NEWS, ...initial } : { ...EMPTY_NEWS, order: nextOrder });
+  const [form, setForm] = useState(initial ? { ...EMPTY_NEWS, ...initial } : { ...EMPTY_NEWS, order: nextOrder || 1 });
   const [extracting, setExtracting] = useState(false);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -709,7 +735,7 @@ function NewsForm({ initial, nextOrder = 1, onDone }) {
     }
     setExtracting(true);
     try {
-      const extracted = await fetchExtractedNews(form.url.trim(), form.order || nextOrder);
+      const extracted = await fetchExtractedNews(form.url.trim(), 1);
       setForm((prev) => ({
         ...prev,
         title: extracted.title || prev.title,
@@ -719,6 +745,7 @@ function NewsForm({ initial, nextOrder = 1, onDone }) {
         image: extracted.image || prev.image,
         excerpt: extracted.excerpt || prev.excerpt,
         url: extracted.url || prev.url,
+        order: prev.order || 1,
       }));
       toast.success("Data artikel berhasil ditarik!", {
         description: `${extracted.outlet} · ${extracted.date}`,
@@ -736,7 +763,7 @@ function NewsForm({ initial, nextOrder = 1, onDone }) {
     mutationFn: async () => {
       let current = { ...form };
       if (current.url.trim() && (!current.title.trim() || !current.outlet.trim() || !current.excerpt.trim() || !current.date.trim())) {
-        const extracted = await fetchExtractedNews(current.url.trim(), Number(current.order) || nextOrder);
+        const extracted = await fetchExtractedNews(current.url.trim(), Number(current.order) || 1);
         current = {
           ...extracted,
           ...Object.fromEntries(Object.entries(current).filter(([, v]) => String(v || "").trim() !== "")),
@@ -750,12 +777,12 @@ function NewsForm({ initial, nextOrder = 1, onDone }) {
         excerpt: (current.excerpt || "").trim(),
         url: (current.url || "").trim(),
         image: (current.image || "/images/dtp-1.jpg").trim(),
-        order: Number(current.order) || nextOrder,
+        order: Number(current.order) || 1,
       };
       return isEdit ? api.put(`/news/${initial.id}`, body) : api.post("/news", body);
     },
     onSuccess: () => {
-      toast.success(isEdit ? "Berita diperbarui" : "Berita ditambahkan");
+      toast.success(isEdit ? "Berita diperbarui" : "Berita ditambahkan sebagai Liputan Utama!");
       qc.invalidateQueries({ queryKey: ["admin-news"] });
       qc.invalidateQueries({ queryKey: ["news"] });
       onDone();
@@ -820,7 +847,7 @@ function NewsForm({ initial, nextOrder = 1, onDone }) {
           <input value={form.category} onChange={set("category")} placeholder="Liputan Media" className="field mt-2" data-testid="news-form-category-input" />
         </label>
         <label className="block">
-          <span className="eyebrow text-teal">Urutan</span>
+          <span className="eyebrow text-teal">Urutan (1 = Liputan Utama Teratas)</span>
           <input type="number" value={form.order} onChange={set("order")} className="field mt-2" data-testid="news-form-order-input" />
         </label>
         <div className="sm:col-span-2">
@@ -830,8 +857,17 @@ function NewsForm({ initial, nextOrder = 1, onDone }) {
           </label>
           {form.image && (
             <div className="mt-3 flex items-center gap-3 rounded-2xl border border-navy/10 bg-sand-50 p-2.5">
-              <img src={form.image} alt="Preview sampul berita" className="h-16 w-24 rounded-xl bg-navy object-cover" />
-              <span className="text-xs text-slate-500">Preview foto sampul berita</span>
+              <img
+                src={form.image}
+                alt="Preview sampul berita"
+                referrerPolicy="no-referrer"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = "/images/dtp-1.jpg";
+                }}
+                className="h-16 w-24 rounded-xl bg-navy object-cover"
+              />
+              <span className="text-xs text-slate-500">Preview foto sampul berita (Liputan Utama)</span>
             </div>
           )}
         </div>

@@ -150,6 +150,8 @@ const OUTLET_MAP = {
   "republika.co.id": "Republika",
   "ameera.republika.co.id": "Republika",
   "ruzka.republika.co.id": "Ruzka Republika",
+  "ruzkaindonesia.id": "Ruzka Indonesia",
+  "ruzka.indonesia.id": "Ruzka Indonesia",
   "inilah.com": "Mozaik Inilah.com",
   "mozaik.inilah.com": "Mozaik Inilah.com",
   "bpkh.go.id": "BPKH RI",
@@ -167,6 +169,20 @@ const OUTLET_MAP = {
   "tempo.co": "Tempo.co",
   "kemenag.go.id": "Kementerian Agama RI",
 };
+
+const KNOWN_NEWS = [
+  {
+    url: "https://ruzkaindonesia.id/peresmian-replika-sumur-zam-zam-dan-7-sumur-bor-di-bali",
+    title: "Peresmian Replika Sumur Zam-Zam dan 7 Sumur Bor di Bali",
+    outlet: "Ruzka Indonesia",
+    date: "24 Oktober 2026",
+    category: "Wakaf & Manasik",
+    excerpt:
+      "Dalam rangka memperingati Hari Santri Nasional 2026, sekaligus mendukung pengembangan fasilitas edukasi dan pembinaan calon jamaah Haji dan Umrah di Bali, dilaksanakan Peresmian Replika Sumur Zam-Zam dan 7 Sumur Bor untuk Jembrana yang berlokasi di Masjid Pantai Bali, Desa Cupel, Kec. Negara, Kabupaten Jembrana, Bali.",
+    image: "https://ruzkaindonesia.id/wp-content/uploads/2026/10/Screenshot_20261024_1328072-420x229.jpg",
+    order: 1,
+  },
+];
 
 const ID_MONTHS = [
   "",
@@ -197,12 +213,24 @@ export const extractNewsFromUrl = (rawUrl, nextOrder = 1) => {
   if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
 
   const cleanTarget = url.replace(/\/+$/, "").toLowerCase();
+
+  const matchedKnown = KNOWN_NEWS.find(
+    (n) => cleanTarget === n.url.toLowerCase() || cleanTarget.startsWith(n.url.toLowerCase())
+  );
+  if (matchedKnown) {
+    return {
+      ...matchedKnown,
+      url,
+      order: nextOrder || 1,
+    };
+  }
+
   const matchedSeed = NEWS_FALLBACK.find((n) => (n.url || "").replace(/\/+$/, "").toLowerCase() === cleanTarget);
   if (matchedSeed) {
     return {
       ...matchedSeed,
       image: resolvePreviewImg(matchedSeed.image),
-      order: nextOrder,
+      order: nextOrder || 1,
     };
   }
 
@@ -226,10 +254,18 @@ export const extractNewsFromUrl = (rawUrl, nextOrder = 1) => {
   let slug = segments[segments.length - 1] || host;
   slug = slug.replace(/\.(html?|php|aspx?)$/i, "").replace(/^(?:d-\d+|[a-z]*\d+[a-z0-9]*)-/i, "");
   const acronyms = new Set(["bpkh", "dmi", "dt", "umkm", "ri", "nu", "bsi", "dkm", "tpq", "kbih", "jk"]);
+  const conjunctions = new Set(["dan", "di", "ke", "dari", "untuk", "yang", "pada", "atau", "dengan", "oleh"]);
   const words = slug.split(/[-_]+/).filter(Boolean);
   const title =
     words.length >= 2
-      ? words.map((w) => (acronyms.has(w.toLowerCase()) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(" ")
+      ? words
+          .map((w, i) => {
+            const lw = w.toLowerCase();
+            if (acronyms.has(lw)) return lw.toUpperCase();
+            if (i > 0 && conjunctions.has(lw)) return lw;
+            return lw.charAt(0).toUpperCase() + lw.slice(1);
+          })
+          .join(" ")
       : `Liputan ${outlet}: Perkembangan Wisata Religi Masjid Pantai Bali`;
 
   let dateStr = "";
@@ -250,7 +286,7 @@ export const extractNewsFromUrl = (rawUrl, nextOrder = 1) => {
   const blob = `${title} ${url}`.toLowerCase();
   let category = "Liputan Media";
   let rawImg = "/images/dtp-1.jpg";
-  if (/(sumur|wakaf|manasik|zamzam|kabah|haji|umrah)/.test(blob)) {
+  if (/(sumur|wakaf|manasik|zamzam|zam-zam|kabah|ka'bah|haji|umrah)/.test(blob)) {
     category = "Wakaf & Manasik";
     rawImg = "/images/bpkh-3.jpg";
   } else if (/(jusuf kalla|\bdmi\b|soft opening|resmikan|peresmian)/.test(blob)) {
@@ -280,7 +316,7 @@ export const extractNewsFromUrl = (rawUrl, nextOrder = 1) => {
     excerpt,
     url,
     image: resolvePreviewImg(rawImg),
-    order: nextOrder,
+    order: nextOrder || 1,
   };
 };
 
@@ -328,19 +364,43 @@ const sandboxAdapter = async (config) => {
   if (path.startsWith("/agenda")) return handleCollection("agenda", "agenda");
   if (path.startsWith("/donation-projects")) return handleCollection("donationProjects", "donation-projects");
   if (path.startsWith("/news/extract") && method === "POST") {
-    const extracted = extractNewsFromUrl(body.url, sandboxStore.news.length + 1);
+    const extracted = extractNewsFromUrl(body.url, 1);
     return ok(extracted, 200);
   }
   if (path.startsWith("/news")) {
-    if (method === "POST" && body.url && (!body.title || !body.outlet || !body.excerpt || !body.date)) {
-      const extracted = extractNewsFromUrl(body.url, sandboxStore.news.length + 1);
-      const merged = {
-        ...extracted,
-        ...Object.fromEntries(Object.entries(body).filter(([, v]) => v !== "" && v != null)),
+    const idMatch = path.match(/^\/news\/([^/?#]+)/);
+    const id = idMatch ? idMatch[1] : null;
+    if (method === "GET") {
+      const sorted = [...sandboxStore.news].sort(
+        (a, b) => (a.order || 1) - (b.order || 1) || new Date(b.created_at || 0) - new Date(a.created_at || 0)
+      );
+      return ok(sorted);
+    }
+    if (method === "POST") {
+      let currentData = { ...body };
+      if (body.url && (!body.title || !body.outlet || !body.excerpt || !body.date)) {
+        const extracted = extractNewsFromUrl(body.url, 1);
+        currentData = {
+          ...extracted,
+          ...Object.fromEntries(Object.entries(body).filter(([, v]) => v !== "" && v != null)),
+        };
+      }
+      const targetOrder = Number(currentData.order) || 1;
+      if (targetOrder <= 1) {
+        // Shift existing news items order by +1 so new item takes order 1 (Liputan Utama)
+        sandboxStore.news = sandboxStore.news.map((n) => ({
+          ...n,
+          order: (n.order || 1) + 1,
+        }));
+        currentData.order = 1;
+      }
+      const created = {
+        ...currentData,
         id: `news-${Date.now()}`,
+        created_at: new Date().toISOString(),
       };
-      sandboxStore.news = [...sandboxStore.news, merged];
-      return ok(merged, 201);
+      sandboxStore.news = [created, ...sandboxStore.news];
+      return ok(created, 201);
     }
     return handleCollection("news", "news");
   }
