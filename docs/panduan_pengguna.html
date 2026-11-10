@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Buku Panduan Pengguna & Jamaah - Masjid Pantai Bali</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 18mm 16mm;
+      @bottom-right {
+        content: counter(page);
+        font-size: 9pt;
+        color: #718096;
+      }
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #1a202c;
+      line-height: 1.6;
+      font-size: 10.5pt;
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+    }
+    .page-break {
+      page-break-after: always;
+      break-after: page;
+    }
+    
+    /* Cover Page */
+    .cover {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+      padding: 40px 20px;
+      background: linear-gradient(145deg, #0f3933 0%, #082420 60%, #051614 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      border: 3px solid #d4af37;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.5);
+    }
+    .cover-badge {
+      display: inline-block;
+      align-self: center;
+      padding: 8px 24px;
+      background: rgba(212, 175, 55, 0.18);
+      border: 1px solid #d4af37;
+      border-radius: 9999px;
+      color: #f7e7a9;
+      font-size: 9.5pt;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 30px;
+    }
+    .cover-icon {
+      width: 90px;
+      height: 90px;
+      margin: 0 auto 20px;
+      background: rgba(212, 175, 55, 0.15);
+      border: 2px solid #d4af37;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      color: #d4af37;
+    }
+    .cover-title {
+      font-size: 28pt;
+      font-weight: 800;
+      line-height: 1.25;
+      color: #ffffff;
+      margin: 10px 0 16px;
+      letter-spacing: -0.5px;
+    }
+    .cover-title span {
+      color: #d4af37;
+      display: block;
+    }
+    .cover-subtitle {
+      font-size: 13pt;
+      color: #cbd5e0;
+      max-width: 520px;
+      margin: 0 auto 30px;
+      font-weight: 400;
+    }
+    .cover-divider {
+      width: 100px;
+      height: 3px;
+      background: #d4af37;
+      margin: 20px auto;
+      border-radius: 2px;
+    }
+    .cover-meta {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      border-radius: 10px;
+      padding: 18px 24px;
+      max-width: 460px;
+      margin: 30px auto 0;
+      font-size: 9.5pt;
+      text-align: left;
+    }
+    .cover-meta table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .cover-meta td {
+      padding: 4px 6px;
+      color: #e2e8f0;
+    }
+    .cover-meta td.label {
+      color: #d4af37;
+      font-weight: 600;
+      width: 140px;
+    }
+    .cover-footer {
+      font-size: 8.5pt;
+      color: #a0aec0;
+      margin-top: 25px;
+      letter-spacing: 1px;
+    }
+
+    /* Content styling */
+    .content-page {
+      padding: 10px 5px;
+    }
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #0f3933;
+      padding-bottom: 8px;
+      margin-bottom: 24px;
+      font-size: 8.5pt;
+      color: #4a5568;
+    }
+    .header-bar .logo-text {
+      font-weight: 700;
+      color: #0f3933;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .header-bar .tag {
+      background: #f7fafc;
+      border: 1px solid #cbd5e0;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      color: #2d3748;
+    }
+    
+    h1 {
+      font-size: 19pt;
+      color: #0f3933;
+      border-left: 5px solid #d4af37;
+      padding-left: 12px;
+      margin: 0 0 16px;
+      line-height: 1.3;
+    }
+    h2 {
+      font-size: 14pt;
+      color: #1a5348;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 6px;
+      margin: 22px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    h3 {
+      font-size: 11.5pt;
+      color: #2d3748;
+      margin: 16px 0 8px;
+      font-weight: 700;
+    }
+    p {
+      margin: 0 0 12px;
+      text-align: justify;
+    }
+    ul, ol {
+      margin: 0 0 14px 20px;
+      padding: 0;
+    }
+    li {
+      margin-bottom: 6px;
+    }
+
+    /* Callouts & Alert Boxes */
+    .box {
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin: 16px 0;
+      font-size: 9.5pt;
+    }
+    .box-info {
+      background: #f0fdf4;
+      border-left: 4px solid #16a34a;
+      color: #166534;
+    }
+    .box-gold {
+      background: #fefce8;
+      border-left: 4px solid #ca8a04;
+      color: #854d0e;
+    }
+    .box-navy {
+      background: #f0f9ff;
+      border-left: 4px solid #0284c7;
+      color: #075985;
+    }
+    .box-warning {
+      background: #fff7ed;
+      border-left: 4px solid #ea580c;
+      color: #9a3412;
+    }
+    .box-title {
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      font-size: 10pt;
+    }
+
+    /* Cards & Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 14px 0;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: #fafafa;
+    }
+    .card-title {
+      font-weight: 700;
+      color: #0f3933;
+      margin-bottom: 6px;
+      font-size: 10.5pt;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .card-gold {
+      border-top: 3px solid #d4af37;
+      background: #ffffff;
+    }
+
+    /* Steps */
+    .step-item {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 14px;
+      align-items: flex-start;
+    }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #0f3933;
+      color: #d4af37;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 11pt;
+      flex-shrink: 0;
+      border: 1px solid #d4af37;
+    }
+    .step-content {
+      flex: 1;
+    }
+    .step-content strong {
+      color: #0f3933;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    /* Tables */
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 9.5pt;
+    }
+    table.data-table th, table.data-table td {
+      border: 1px solid #cbd5e0;
+      padding: 8px 10px;
+      text-align: left;
+    }
+    table.data-table th {
+      background: #0f3933;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    table.data-table tr:nth-child(even) {
+      background: #f7fafc;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 8pt;
+      font-weight: 600;
+    }
+    .badge-green { background: #dcfce7; color: #15803d; }
+    .badge-gold { background: #fef08a; color: #854d0e; }
+    .badge-blue { background: #e0f2fe; color: #0369a1; }
+
+    /* Footer */
+    .page-footer {
+      border-top: 1px solid #e2e8f0;
+      padding-top: 8px;
+      margin-top: 24px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 8pt;
+      color: #718096;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= HALAMAN SAMPUL ================= -->
+  <div class="cover page-break">
+    <div>
+      <div class="cover-badge">Buku Panduan Resmi</div>
+      <div class="cover-icon">🕌</div>
+      <div class="cover-title">
+        PANDUAN PENGGUNA & JAMAAH
+        <span>PORTAL MASJID PANTAI BALI</span>
+      </div>
+      <div class="cover-subtitle">
+        Petunjuk Akses Informasi Ibadah, Jadwal Sholat Real-Time, Agenda Dakwah, Donasi Digital, dan Layanan Kunjungan Wisata Halal.
+      </div>
+      <div class="cover-divider"></div>
+    </div>
+
+    <div class="cover-meta">
+      <table>
+        <tr>
+          <td class="label">Nama Instansi</td>
+          <td>: DKM Masjid Pantai Nusantara (Bali)</td>
+        </tr>
+        <tr>
+          <td class="label">Alamat Portal Resmi</td>
+          <td>: https://masjid-pantai-bali.vercel.app</td>
+        </tr>
+        <tr>
+          <td class="label">Target Pembaca</td>
+          <td>: Jamaah Muslim, Turis Domestik/Mancanegara, & Donatur</td>
+        </tr>
+        <tr>
+          <td class="label">Edisi / Versi</td>
+          <td>: Versi 1.0 (Tahun 2026)</td>
+        </tr>
+        <tr>
+          <td class="label">Status Dokumen</td>
+          <td>: Terbitan Resmi Dewan Kemakmuran Masjid</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="cover-footer">
+      DEWAN KEMAKMURAN MASJID PANTAI BALI &copy; 2026 &bull; DAKWAH MARITIM & ISLAM RAHMATAN LIL 'ALAMIN
+    </div>
+  </div>
+
+  <!-- ================= HALAMAN 2: SEKILAS & NAVIGASI ================= -->
+  <div class="content-page page-break">
+    <div class="header-bar">
+      <span class="logo-text">Masjid Pantai Bali &bull; Panduan Jamaah</span>
+      <span class="tag">Bagian 1: Pengenalan & Navigasi</span>
+    </div>
+
+    <h1>1. Mengenal Masjid Pantai Bali</h1>
+    <p>
+      <strong>Masjid Pantai Nusantara (Masjid Pantai Bali)</strong> adalah pusat ibadah, peradaban, dan dakwah maritim yang berlokasi strategis di pesisir pantai Pulau Bali. Mengusung arsitektur bernafaskan kearifan lokal yang dipadukan dengan kemegahan kubah modern ramah lingkungan, masjid ini berdiri sebagai simbol harmoni, keterbukaan, dan kenyamanan ibadah bagi seluruh kaum muslimin, warga lokal, maupun wisatawan dari penjuru dunia.
+    </p>
+
+    <div class="grid-3">
+      <div class="card card-gold">
+        <div class="card-title">🌊 Dakwah Pesisir</div>
+        <p style="font-size: 9pt; margin: 0;">Menghidupkan syiar Islam yang damai di kawasan pantai dengan suasana hembusan angin laut nan syahdu dan pemandangan matahari terbenam (*sunset*).</p>
+      </div>
+      <div class="card card-gold">
+        <div class="card-title">🤝 Ramah Wisatawan</div>
+        <p style="font-size: 9pt; margin: 0;">Menyediakan fasilitas wudhu luas, penitipan alas kaki aman, mukena/sarung bersih terawat, serta panduan tata cara berkunjung yang inklusif.</p>
+      </div>
+      <div class="card card-gold">
+        <div class="card-title">🌱 Eco-Masjid</div>
+        <p style="font-size: 9pt; margin: 0;">Mengusung prinsip ramah lingkungan melalui efisiensi air wudhu, penerangan panel surya, dan komitmen aksi bersih pesisir pantai berkala.</p>
+      </div>
+    </div>
+
+    <h2>2. Cara Mengakses Portal Resmi</h2>
+    <p>
+      Portal web resmi dapat diakses secara mudah melalui peramban (*web browser*) di smartphone, tablet, maupun komputer laptop Anda tanpa perlu mengunduh aplikasi tambahan:
+    </p>
+    <div class="box box-navy">
+      <div class="box-title">🌐 Alamat URL Resmi Portal</div>
+      Kunjungi tautan: <strong>https://masjid-pantai-bali.vercel.app</strong><br>
+      <span style="font-size: 8.5pt; color: #4a5568;">Pastikan ikon gembok aman (HTTPS) aktif pada browser Anda untuk menjamin privasi dan keamanan transfer data.</span>
+    </div>
+
+    <h3>Akses Navigasi Halaman Utama</h3>
+    <p>
+      Menu navigasi di bagian atas (*header*) memudahkan Anda berpindah ke bagian informasi yang diinginkan hanya dengan satu kali klik:
+    </p>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width: 140px;">Menu Navigasi</th>
+          <th>Fungsi & Informasi yang Disajikan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Beranda (Home)</strong></td>
+          <td>Tampilan sambutan utama, video atmosfer, maklumat masjid, dan sekilas program utama.</td>
+        </tr>
+        <tr>
+          <td><strong>Jadwal Sholat</strong></td>
+          <td>Waktu sholat 5 waktu otomatis untuk wilayah Bali & Badung dilengkapi hitung mundur waktu berikutnya.</td>
+        </tr>
+        <tr>
+          <td><strong>Agenda Kajian</strong></td>
+          <td>Kalender agenda pengajian rutin, tabligh akbar, sholat Jumat, dan kegiatan sosial jamaah.</td>
+        </tr>
+        <tr>
+          <td><strong>Berita & Media</strong></td>
+          <td>Liputan media massa, rilis pers kegiatan, dan publikasi resmi program DKM.</td>
+        </tr>
+        <tr>
+          <td><strong>Galeri</strong></td>
+          <td>Dokumentasi foto arsitektur masjid, keindahan panorama laut, dan aktivitas ibadah.</td>
+        </tr>
+        <tr>
+          <td><strong>Infaq & Donasi</strong></td>
+          <td>Kanal sedekah resmi melalui Kitabisa, QRIS, dan rekening BSI untuk kemaslahatan masjid.</td>
+        </tr>
+        <tr>
+          <td><strong>Kontak Kami</strong></td>
+          <td>Formulir pesan online dan tautan komunikasi langsung WhatsApp dengan pengurus DKM.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="page-footer">
+      <span>Portal Resmi Masjid Pantai Bali</span>
+      <span>Halaman 2</span>
+    </div>
+  </div>
+
+  <!-- ================= HALAMAN 3: FITUR JADWAL SHOLAT & AGENDA ================= -->
+  <div class="content-page page-break">
+    <div class="header-bar">
+      <span class="logo-text">Masjid Pantai Bali &bull; Panduan Jamaah</span>
+      <span class="tag">Bagian 2: Fitur Ibadah & Kegiatan</span>
+    </div>
+
+    <h1>3. Panduan Fitur Ibadah & Kegiatan</h1>
+
+    <h2>3.1. Jadwal Sholat Real-Time Wilayah Bali</h2>
+    <p>
+      Fitur jadwal sholat dirancang khusus untuk mempermudah jamaah dan wisatawan muslim yang sedang berada di Bali agar senantiasa tepat waktu dalam menunaikan sholat fardhu.
+    </p>
+    <div class="box box-gold">
+      <div class="box-title">⏱️ Keunggulan Widget Jadwal Sholat</div>
+      <ul>
+        <li><strong>Sinkronisasi Geografis Otomatis:</strong> Mengacu pada koordinat lintang/bujur wilayah Bali dan perhitungan resmi hisab/rukyat Kementerian Agama RI.</li>
+        <li><strong>6 Waktu Utama:</strong> Menampilkan waktu <em>Subuh, Terbit (Syuruq), Dzuhur, Ashar, Maghrib,</em> dan <em>Isya</em>.</li>
+        <li><strong>Indikator Sholat Berikutnya:</strong> Kotak waktu sholat yang akan datang ditandai dengan sorotan warna emas dan penghitung mundur (*countdown timer*) akurat.</li>
+      </ul>
+    </div>
+
+    <h2>3.2. Menyimak Agenda & Kalender Kegiatan DKM</h2>
+    <p>
+      Seluruh aktivitas dakwah dan kegiatan sosial terdata secara transparan di bagian <strong>Agenda Masjid</strong>. Jamaah dapat merencanakan kehadiran dengan memperhatikan informasi berikut:
+    </p>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span class="badge badge-green">Rutin</span> Kajian & Ibadah Mingguan</div>
+        <p style="font-size: 9pt;">Kajian tematik ba'da Maghrib, bimbingan tahsin Al-Qur'an, dzikir petang pesisir, dan program Sholat Shubuh Berjamaah gabungan.</p>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="badge badge-gold">Spesial</span> Tabligh Akbar & Hari Besar</div>
+        <p style="font-size: 9pt;">Peringatan Maulid Nabi, Isra Mi'raj, Safari Ramadhan pesisir, sholat Idul Fitri & Idul Adha di hamparan pasir pantai terbuka.</p>
+      </div>
+    </div>
+
+    <h2>3.3. Mengikuti Berita & Liputan Media</h2>
+    <p>
+      Masjid Pantai Bali sering kali menjadi sorotan media nasional dan regional berkat keunikan arsitektur dan gerakan toleransi yang digaungkan. Jamaah dapat membaca ringkasan berita serta membuka artikel sumber aslinya langsung melalui tombol <em>"Baca Selengkapnya"</em> yang mengarah ke portal berita terkait (misal: Detik, Kompas, Antara).
+    </p>
+
+    <h2>3.4. Menjelajahi Galeri Arsitektur & Lingkungan</h2>
+    <p>
+      Pada bagian Galeri, Anda dapat menyaksikan sudut-sudut terbaik masjid:
+    </p>
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <strong>Pemandangan Senja & Garis Pantai</strong>
+        Momen dramatis saat adzan Maghrib berkumandang bertepatan dengan matahari terbenam di ufuk barat laut Bali.
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <strong>Interior Ruang Sholat Utama</strong>
+        Ruang sholat berventilasi alami dengan pencahayaan sejuk yang dirancang menghadap kiblat dengan ketepatan derajat terverifikasi.
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <strong>Aktivitas Komunitas & Bakti Sosial</strong>
+        Dokumentasi gerakan bersih pantai, pembagian sembako nelayan pesisir, dan senyum anak-anak TPA pesisir.
+      </div>
+    </div>
+
+    <div class="page-footer">
+      <span>Portal Resmi Masjid Pantai Bali</span>
+      <span>Halaman 3</span>
+    </div>
+  </div>
+
+  <!-- ================= HALAMAN 4: DONASI & LAYANAN KONTAK ================= -->
+  <div class="content-page page-break">
+    <div class="header-bar">
+      <span class="logo-text">Masjid Pantai Bali &bull; Panduan Jamaah</span>
+      <span class="tag">Bagian 3: Donasi & Layanan DKM</span>
+    </div>
+
+    <h1>4. Panduan Sedekah, Infaq & Wakaf Digital</h1>
+    <p>
+      Dewan Kemakmuran Masjid Pantai Bali menyediakan beragam kanal donasi digital yang sah, transparan, dan tercatat secara akuntabel untuk mendukung operasional masjid, pemeliharaan sarana pantai, dan dakwah pesisir.
+    </p>
+
+    <div class="card card-gold" style="margin-bottom: 16px;">
+      <div class="card-title">💳 1. Kampanye Resmi Platform Kitabisa</div>
+      <p style="font-size: 9.5pt; margin-bottom: 8px;">
+        DKM bermitra resmi dengan Kitabisa.com untuk penggalangan donasi terverifikasi dengan laporan berkala:
+      </p>
+      <ul>
+        <li><strong>Sedekah Masjid Pantai Bali:</strong> Program pemeliharaan karpet, pendingin udara, air bersih wudhu, dan fasilitas disabilitas.</li>
+        <li><strong>Dakwah Pantai Bali:</strong> Program pembinaan mualaf pesisir, beasiswa santri maritim, dan santunan yatim piatu dhuafa.</li>
+      </ul>
+      <p style="font-size: 8.5pt; color: #4a5568; margin: 0;"><em>Klik tombol "Donasi via Kitabisa" pada halaman website untuk diarahkan langsung ke halaman pembayaran instan.</em></p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📱 2. Scan QRIS Nasional</div>
+        <p style="font-size: 9pt;">Mendukung seluruh aplikasi e-wallet (GoPay, OVO, Dana, LinkAja, ShopeePay) serta Mobile Banking (BCA, Mandiri, BRI, BSI, CIMB). Cukup scan kode QRIS resmi yang tampil di website.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">🏦 3. Transfer Rekening BSI</div>
+        <p style="font-size: 9pt;"><strong>Bank Syariah Indonesia (BSI)</strong><br>
+        Nomor Rekening: <em>Tercantum pada modul donasi</em><br>
+        Atas Nama: <strong>DKM Masjid Pantai Bali</strong><br>
+        Konfirmasi donasi dapat dikirimkan ke WhatsApp resmi DKM.</p>
+      </div>
+    </div>
+
+    <h2>5. Layanan Kontak & Konsultasi Jamaah</h2>
+    <p>
+      Pengurus DKM selalu siap melayani pertanyaan seputar jadwal kunjungan rombongan, konsultasi keagamaan, panduan ikrar syahadat bagi mualaf, atau permohonan akad nikah:
+    </p>
+
+    <div class="step-item">
+      <div class="step-num">A</div>
+      <div class="step-content">
+        <strong>Melalui Formulir Pesan Online di Website</strong>
+        Isi Nama Lengkap, Alamat Email, Nomor WhatsApp/Telepon, serta Uraian Pesan Anda pada formulir di bagian bawah website. Pesan akan langsung masuk ke kotak pesan pengurus DKM.
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">B</div>
+      <div class="step-content">
+        <strong>Tombol Melayang WhatsApp (*Floating Button*)</strong>
+        Di pojok kanan bawah website tersedia ikon hijau WhatsApp. Klik tombol tersebut untuk langsung terhubung dalam percakapan chat WhatsApp bersama petugas layanan jamaah DKM.
+      </div>
+    </div>
+
+    <div class="box box-info">
+      <div class="box-title">🕒 Jam Layanan Informasi DKM</div>
+      Pelayanan sekretariat dan customer service WhatsApp beroperasi setiap hari pukul <strong>08.00 - 21.00 WITA</strong>. Untuk kebutuhan darurat safar/ibadah, masjid senantiasa terbuka 24 jam bagi musafir yang hendak sholat.
+    </div>
+
+    <div class="page-footer">
+      <span>Portal Resmi Masjid Pantai Bali</span>
+      <span>Halaman 4</span>
+    </div>
+  </div>
+
+  <!-- ================= HALAMAN 5: ADAB & FAQ ================= -->
+  <div class="content-page">
+    <div class="header-bar">
+      <span class="logo-text">Masjid Pantai Bali &bull; Panduan Jamaah</span>
+      <span class="tag">Bagian 4: Adab & Tanya Jawab</span>
+    </div>
+
+    <h1>6. Adab & Tata Tertib Berkunjung</h1>
+    <p>
+      Mengingat Masjid Pantai Bali terletak di area wisata pesisir, seluruh pengunjung (baik jamaah sholat maupun wisatawan yang singgah) dimohon mematuhi etika luhur berikut:
+    </p>
+
+    <div class="grid-2">
+      <div class="box box-gold" style="margin: 0;">
+        <div class="box-title">👗 Pakaian Sopan & Menutup Aurat</div>
+        Pengunjung wajib mengenakan pakaian yang rapi dan menutup aurat sebelum memasuki area pelataran suci. Bagi wisatawan yang membutuhkan, panitia menyediakan kain penutup sopan di gerbang depan.
+      </div>
+      <div class="box box-info" style="margin: 0;">
+        <div class="box-title">👞 Melepas Alas Kaki & Membilas Pasir</div>
+        Karena dekat pantai, harap membilas kaki dari pasir di kran basuh luar sebelum memasuki batas suci wudhu. Letakkan sandal/sepatu pada rak yang telah disediakan dengan tertib.
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top: 12px;">
+      <div class="box box-navy" style="margin: 0;">
+        <div class="box-title">📸 Etika Pengambilan Foto / Video</div>
+        Diperkenankan mengabadikan keindahan arsitektur dan panorama pantai, namun <strong>dilarang keras mengambil foto/video yang mengganggu kekhusyukan jamaah</strong> yang sedang sholat.
+      </div>
+      <div class="box box-warning" style="margin: 0;">
+        <div class="box-title">🚭 Menjaga Kesucian & Kebersihan</div>
+        Kawasan masjid bebas asap rokok (*No Smoking Area*). Dilarang membuang sampah sembarangan baik di area masjid maupun di garis pantai sekitar masjid.
+      </div>
+    </div>
+
+    <h2>7. Tanya Jawab Umum (FAQ)</h2>
+    
+    <h3>Q: Apakah turis non-muslim boleh datang berkunjung ke Masjid Pantai Bali?</h3>
+    <p>
+      <strong>A:</strong> Sangat diperbolehkan. Masjid Pantai Bali menyambut ramah setiap tamu yang ingin mengapresiasi keindahan arsitektur dan mempelajari budaya Islam di Bali, dengan syarat mengenakan pakaian sopan dan menghormati batasan area sholat suci.
+    </p>
+
+    <h3>Q: Apakah tersedia perlengkapan sholat (mukena/sarung) untuk jamaah yang safar?</h3>
+    <p>
+      <strong>A:</strong> Ya, DKM menyediakan sarung dan mukena bersih yang dicuci secara berkala, siap pakai bagi musafir yang singgah.
+    </p>
+
+    <h3>Q: Apakah area masjid ramah untuk pengguna kursi roda dan lansia?</h3>
+    <p>
+      <strong>A:</strong> Ya, kami menyediakan jalur ram khusus kursi roda (*ramp access*) mulai dari pelataran parkir hingga ke ruang sholat dan area wudhu khusus difabel.
+    </p>
+
+    <h3>Q: Bagaimana cara mendapatkan jadwal penceramah sholat Jumat?</h3>
+    <p>
+      <strong>A:</strong> Jadwal khotib dan imam sholat Jumat diumumkan setiap pekan pada menu <strong>Agenda</strong> di website dan papan informasi digital masjid.
+    </p>
+
+    <div class="page-footer">
+      <span>Portal Resmi Masjid Pantai Bali</span>
+      <span>Halaman 5 (Selesai)</span>
+    </div>
+  </div>
+
+</body>
+</html>

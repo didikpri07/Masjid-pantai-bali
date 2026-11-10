@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Buku Panduan Administrator DKM - Masjid Pantai Bali</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 18mm 16mm;
+      @bottom-right {
+        content: counter(page);
+        font-size: 9pt;
+        color: #718096;
+      }
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #1a202c;
+      line-height: 1.6;
+      font-size: 10pt;
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+    }
+    .page-break {
+      page-break-after: always;
+      break-after: page;
+    }
+
+    /* Cover Page */
+    .cover {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+      padding: 40px 20px;
+      background: linear-gradient(145deg, #0b192c 0%, #06111f 60%, #030810 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      border: 3px solid #d4af37;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.6);
+    }
+    .cover-badge {
+      display: inline-block;
+      align-self: center;
+      padding: 8px 24px;
+      background: rgba(212, 175, 55, 0.2);
+      border: 1px solid #d4af37;
+      border-radius: 9999px;
+      color: #fce79a;
+      font-size: 9pt;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 25px;
+    }
+    .cover-icon {
+      width: 90px;
+      height: 90px;
+      margin: 0 auto 20px;
+      background: rgba(212, 175, 55, 0.15);
+      border: 2px solid #d4af37;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      color: #d4af37;
+    }
+    .cover-title {
+      font-size: 26pt;
+      font-weight: 800;
+      line-height: 1.25;
+      color: #ffffff;
+      margin: 10px 0 16px;
+      letter-spacing: -0.5px;
+    }
+    .cover-title span {
+      color: #d4af37;
+      display: block;
+    }
+    .cover-subtitle {
+      font-size: 12pt;
+      color: #cbd5e0;
+      max-width: 540px;
+      margin: 0 auto 25px;
+      font-weight: 400;
+    }
+    .cover-divider {
+      width: 100px;
+      height: 3px;
+      background: #d4af37;
+      margin: 20px auto;
+      border-radius: 2px;
+    }
+    .cover-meta {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      border-radius: 10px;
+      padding: 18px 24px;
+      max-width: 480px;
+      margin: 25px auto 0;
+      font-size: 9pt;
+      text-align: left;
+    }
+    .cover-meta table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .cover-meta td {
+      padding: 4px 6px;
+      color: #e2e8f0;
+    }
+    .cover-meta td.label {
+      color: #d4af37;
+      font-weight: 600;
+      width: 150px;
+    }
+    .cover-footer {
+      font-size: 8pt;
+      color: #a0aec0;
+      margin-top: 25px;
+      letter-spacing: 1px;
+    }
+
+    /* Content styling */
+    .content-page {
+      padding: 10px 5px;
+    }
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #0b192c;
+      padding-bottom: 8px;
+      margin-bottom: 22px;
+      font-size: 8.5pt;
+      color: #4a5568;
+    }
+    .header-bar .logo-text {
+      font-weight: 700;
+      color: #0b192c;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .header-bar .tag {
+      background: #f7fafc;
+      border: 1px solid #cbd5e0;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      color: #2d3748;
+    }
+    
+    h1 {
+      font-size: 18pt;
+      color: #0b192c;
+      border-left: 5px solid #d4af37;
+      padding-left: 12px;
+      margin: 0 0 16px;
+      line-height: 1.3;
+    }
+    h2 {
+      font-size: 13.5pt;
+      color: #0f3933;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 6px;
+      margin: 22px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    h3 {
+      font-size: 11pt;
+      color: #2d3748;
+      margin: 16px 0 8px;
+      font-weight: 700;
+    }
+    p {
+      margin: 0 0 12px;
+      text-align: justify;
+    }
+    ul, ol {
+      margin: 0 0 14px 20px;
+      padding: 0;
+    }
+    li {
+      margin-bottom: 5px;
+    }
+
+    /* Callouts & Alert Boxes */
+    .box {
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin: 14px 0;
+      font-size: 9.5pt;
+    }
+    .box-info {
+      background: #f0fdf4;
+      border-left: 4px solid #16a34a;
+      color: #166534;
+    }
+    .box-gold {
+      background: #fefce8;
+      border-left: 4px solid #ca8a04;
+      color: #854d0e;
+    }
+    .box-navy {
+      background: #f0f9ff;
+      border-left: 4px solid #0284c7;
+      color: #075985;
+    }
+    .box-danger {
+      background: #fef2f2;
+      border-left: 4px solid #dc2626;
+      color: #991b1b;
+    }
+    .box-title {
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      font-size: 10pt;
+    }
+
+    /* Cards & Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 14px 0;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: #fafafa;
+    }
+    .card-title {
+      font-weight: 700;
+      color: #0b192c;
+      margin-bottom: 6px;
+      font-size: 10pt;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .card-navy {
+      border-top: 3px solid #0b192c;
+      background: #ffffff;
+    }
+    .card-gold {
+      border-top: 3px solid #d4af37;
+      background: #ffffff;
+    }
+
+    /* Steps */
+    .step-item {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: flex-start;
+    }
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #0b192c;
+      color: #d4af37;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 10pt;
+      flex-shrink: 0;
+      border: 1px solid #d4af37;
+    }
+    .step-content {
+      flex: 1;
+    }
+    .step-content strong {
+      color: #0b192c;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Tables */
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 9pt;
+    }
+    table.data-table th, table.data-table td {
+      border: 1px solid #cbd5e0;
+      padding: 8px 10px;
+      text-align: left;
+    }
+    table.data-table th {
+      background: #0b192c;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    table.data-table tr:nth-child(even) {
+      background: #f7fafc;
+    }
+
+    /* Code blocks */
+    code {
+      background: #edf2f7;
+      color: #c53030;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 9pt;
+    }
+    pre {
+      background: #1a202c;
+      color: #f7fafc;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 8.5pt;
+      overflow-x: auto;
+      margin: 10px 0;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 8pt;
+      font-weight: 600;
+    }
+    .badge-green { background: #dcfce7; color: #15803d; }
+    .badge-gold { background: #fef08a; color: #854d0e; }
+    .badge-blue { background: #e0f2fe; color: #0369a1; }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+
+    /* Footer */
+    .page-footer {
+      border-top: 1px solid #e2e8f0;
+      padding-top: 8px;
+      margin-top: 24px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 8pt;
+      color: #718096;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= HALAMAN SAMPUL ================= -->
+  <div class="cover page-break">
+    <div>
+      <div class="cover-badge">Dokumen Standar Operasional &bull; Internal DKM</div>
+      <div class="cover-icon">⚙️</div>
+      <div class="cover-title">
+        PANDUAN ADMINISTRATOR DKM
+        <span>SISTEM INFORMASI PORTAL MASJID PANTAI BALI</span>
+      </div>
+      <div class="cover-subtitle">
+        Pedoman Lengkap Pengelolaan Kotak Masuk Jamaah, Kalender Kajian, Kampanye Donasi Kitabisa, Ekstraksi Berita Otomatis, dan Keamanan Sistem.
+      </div>
+      <div class="cover-divider"></div>
+    </div>
+
+    <div class="cover-meta">
+      <table>
+        <tr>
+          <td class="label">Sistem / Modul</td>
+          <td>: Dashboard Manajemen Konten (CMS) DKAM</td>
+        </tr>
+        <tr>
+          <td class="label">URL Login Admin</td>
+          <td>: https://masjid-pantai-bali.vercel.app/admin/login</td>
+        </tr>
+        <tr>
+          <td class="label">Email Resmi Admin</td>
+          <td>: admin@masjidpantaibali.id (atau .com)</td>
+        </tr>
+        <tr>
+          <td class="label">Kata Sandi Default</td>
+          <td>: <code>MasjidPantai2026</code></td>
+        </tr>
+        <tr>
+          <td class="label">Versi Dokumen</td>
+          <td>: Versi 1.1 (Revisi Autentikasi & Keamanan)</td>
+        </tr>
+        <tr>
+          <td class="label">Tingkat Kerahasiaan</td>
+          <td>: RAHASIA - HANYA UNTUK PENGURUS & TIM IT DKM</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="cover-footer">
+      TIM IT & MEDIA DEWAN KEMAKMURAN MASJID PANTAI BALI &copy; 2026 &bull; DOKUMEN INTERNAL
+    </div>
+  </div>
+
+  <!-- ================= HALAMAN 2: AUTENTIKASI & KEAMANAN ================= -->
+  <div class="content-page page-break">
+    <div class="header-bar">
+      <span class="logo-text">Masjid Pantai Bali &bull; Panduan Admin DKM</span>
+      <span class="tag">Bagian 1: Autentikasi & Akses Masuk</span>
+    </div>
+
+    <h1>1. Keamanan & Prosedur Masuk Dashboard</h1>
+    <p>
+      Halaman pengelolaan <strong>Dashboard DKM</strong> dilindungi dengan sistem autentikasi bertingkat (*Protected Route & Token-based Authentication*). Pengunjung umum yang mencoba mengakses alamat <code>/admin</code> secara langsung akan secara otomatis dialihkan ke halaman login demi menjaga kerahasiaan data pesan jamaah dan kontrol konten masjid.
+    </p>
+
+    <div class="box box-gold">
+      <div class="box-title">🔑 Kredensial Resmi Administrator DKM</div>
+      <table>
+        <tr>
+          <td style="width: 140px; font-weight: 600;">Halaman Login</td>
+          <td>: <code>https://masjid-pantai-bali.vercel.app/admin/login</code></td>
+        </tr>
+        <tr>
+          <td style="font-weight: 600;">Email Login</td>
+          <td>: <code>admin@masjidpantaibali.id</code> <em>(opsi lain: <code>admin@masjidpantaibali.com</code>)</em></td>
+        </tr>
+        <tr>
+          <td style="font-weight: 600;">Kata Sandi</td>
+          <td>: <code>MasjidPantai2026</code></td>
+        </tr>
+      </table>
+    </div>
+
+    <h2>Langkah-Langkah Masuk (Login)</h2>
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <strong>Kunjungi Halaman Login Admin</strong>
+        Buka URL <code>https://masjid-pantai-bali.vercel.app/admin/login</code> pada peramban web Anda.
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <strong>Periksa Indikator Versi Bundle</strong>
+        Pastikan di atas kotak input kata sandi terdapat teks berwarna emas: <br>
+        <code>Password: MasjidPantai2026</code>. Teks ini menandakan peramban Anda sudah memuat versi mutakhir.
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <strong>Masukkan Email dan Kata Sandi</strong>
+        Ketikkan email <code>admin@masjidpantaibali.id</code> dan sandi <code>MasjidPantai2026</code> (huruf besar/kecil dan angka sesuai).
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">4</div>
+      <div class="step-content">
+        <strong>Klik Tombol "Masuk ke Dashboard"</strong>
+        Sistem akan memvalidasi token sesi dan secara instan mengarahkan Anda ke antarmuka <strong>Dashboard DKM</strong> (<code>/admin</code>).
+      </div>
+    </div>
+
+    <div class="box box-danger">
+      <div class="box-title">🛡️ Kebijakan Keamanan Penting</div>
+      <ul>
+        <li>Jangan membagikan kredensial login kepada pihak di luar struktur pengurus resmi DKM.</li>
+        <li>Bila menggunakan komputer bersama di sekretariat, <strong>selalu klik tombol "Keluar / Logout"</strong> di pojok kanan atas setelah selesai bertugas.</li>
+        <li>Sistem akan otomatis menghapus token sesi lokal saat Anda menekan tombol Logout.</li>
+      </ul>
+    </div>
+
+    <h2>Tinjauan Antarmuka Dashboard</h2>
+    <p>
+      Setelah berhasil masuk, dashboard terbagi ke dalam 4 modul pengelolaan utama yang dapat dipilih melalui bilah tab di bawah judul dashboard:
+    </p>
+
+    <div class="grid-4">
+      <div class="card card-navy">
+        <div class="card-title">📬 Pesan Masuk</div>
+        <p style="font-size: 8.5pt; margin: 0;">Membaca dan menindaklanjuti pesan formulir jamaah.</p>
+      </div>
+      <div class="card card-navy">
+        <div class="card-title">📅 Agenda Kajian</div>
+        <p style="font-size: 8.5pt; margin: 0;">Mengatur jadwal kajian rutin & peringatan hari besar.</p>
+      </div>
+      <div class="card card-navy">
+        <div class="card-title">💖 Program Donasi</div>
+        <p style="font-size: 8.5pt; margin: 0;">Update progres kampanye Kitabisa & target infaq.</p>
+      </div>
+      <div class="card card-navy">
+        <div class="card-title">📰 Berita & Media</div>
+        <p style="font-size: 8.5pt; margin: 0;">Publikasi artikel & ekstraksi rilis berita otomatis.</p>
+      </div>
+    </div>
+
+    <div class="page-footer">
+      <span>Panduan Administrator DKM &bull; Masjid Pantai Bali</span>
+      <span>Halaman 2</span>
+    </div>
+  </div>
+
+  <!-- ================= HALAMAN 3: MODUL PESAN & AGENDA ================= -->
+  <div class="content-page page-break">
+    <div class="header-bar">
+      <span class="logo-text">Masjid Pantai Bali &bull; Panduan Admin DKM</span>
+      <span class="tag">Bagian 2: Modul Pesan & Agenda</span>
+    </div>
+
+    <h1>2. Modul 1: Kotak Masuk Pesan Jamaah (Inbox)</h1>
+    <p>
+      Setiap pesan, pertanyaan, atau permohonan bimbingan yang dikirimkan oleh pengunjung melalui formulir website publik akan otomatis terkumpul di tab <strong>Pesan Masuk</strong>.
+    </p>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">🔍 Membaca & Memfilter Pesan</div>
+        <p style="font-size: 9pt;">Pesan yang baru masuk ditandai dengan label <span class="badge badge-gold">Belum Dibaca</span>. Klik tombol detail pada baris pesan untuk membuka isi pesan lengkap, tanggal pengiriman, nama pengirim, email, dan nomor WhatsApp.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">✅ Menandai & Menghapus Pesan</div>
+        <p style="font-size: 9pt;">Klik tombol centang hijau untuk menandai pesan telah dibaca/diproses. Jika ditemukan pesan spam atau promosi tidak relevan, klik ikon tempat sampah merah <span class="badge badge-red">Hapus</span> untuk membersihkannya dari database.</p>
+      </div>
+    </div>
+
+    <div class="box box-info">
+      <div class="box-title">⚡ SOP Respon Cepat Tim Sekretariat</div>
+      Prioritaskan pesan dengan kategori permohonan bimbingan mualaf, konfirmasi akad nikah, atau kunjungan rombongan bus jamaah safar. Salin nomor WhatsApp pengirim untuk memberikan tanggapan langsung dalam waktu maksimal 1x24 jam.
+    </div>
+
+    <h1>3. Modul 2: Manajemen Agenda & Kalender Kajian</h1>
+    <p>
+      Modul ini digunakan untuk memperbarui kalender kegiatan dakwah masjid agar jamaah selalu memperoleh informasi paling aktual mengenai jadwal kajian, penceramah, dan acara sosial.
+    </p>
+
+    <h3>Langkah Menambah Agenda Baru:</h3>
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <strong>Klik Tombol "+ Tambah Agenda"</strong>
+        Formulir input agenda akan terbuka di bagian atas tabel daftar agenda.
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <strong>Isi Parameter Agenda Secara Lengkap</strong>
+        <table class="data-table" style="margin-top: 6px;">
+          <tr>
+            <td style="width: 140px; font-weight: 600;">Judul Agenda</td>
+            <td>Contoh: <em>Kajian Sunset: Menata Hati di Tepian Laut</em></td>
+          </tr>
+          <tr>
+            <td style="font-weight: 600;">Kategori</td>
+            <td>Pilih: <strong>Rutin</strong> (kajian mingguan), <strong>Spesial</strong> (tabligh akbar/hari besar), atau <strong>Sosial</strong> (bersih pantai/santunan).</td>
+          </tr>
+          <tr>
+            <td style="font-weight: 600;">Waktu Pelaksanaan</td>
+            <td>Contoh: <em>Setiap Ahad Ba'da Ashar (16.30 - 18.00 WITA)</em></td>
+          </tr>
+          <tr>
+            <td style="font-weight: 600;">Deskripsi & Narasumber</td>
+            <td>Tuliskan rincian tema pembahasan dan ustadz/penceramah yang mengisi.</td>
+          </tr>
+          <tr>
+            <td style="font-weight: 600;">Poin Highlight</td>
+            <td>Ketikkan poin penting yang dipisahkan tanda koma (misal: <em>Buka Puasa Bersama, Terbuka untuk Umum, Live Streaming</em>).</td>
+          </tr>
+          <tr>
+            <td style="font-weight: 600;">Urutan Tampil (Order)</td>
+            <td>Isi angka urutan prioritas tampil di website (misal: 1 untuk paling atas).</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <strong>Simpan Agenda</strong>
+        Klik tombol <strong>"Simpan Agenda"</strong>. Data akan seketika muncul di kalender website publik.
+      </div>
+    </div>
+
+    <div class="page-footer">
+      <span>Panduan Administrator DKM &bull; Masjid Pantai Bali</span>
+      <span>Halaman 3</span>
+    </div>
+  </div>
+
+  <!-- ================= HALAMAN 4: MODUL DONASI & BERITA AI ================= -->
+  <div class="content-page page-break">
+    <div class="header-bar">
+      <span class="logo-text">Masjid Pantai Bali &bull; Panduan Admin DKM</span>
+      <span class="tag">Bagian 3: Modul Donasi & Berita AI</span>
+    </div>
+
+    <h1>4. Modul 3: Manajemen Program Donasi & Kitabisa</h1>
+    <p>
+      Transparansi perolehan dana donasi adalah kunci utama menjaga amanah dan kepercayaan para jamaah serta donatur di seluruh Indonesia.
+    </p>
+
+    <div class="card card-gold">
+      <div class="card-title">💰 Memperbarui Data Kampanye Donasi</div>
+      <p style="font-size: 9pt;">Setiap program wakaf atau sedekah (seperti *Sedekah Masjid Pantai Bali* dan *Dakwah Pantai Bali*) dapat dikelola dengan mudah:</p>
+      <ul>
+        <li><strong>Perolehan Dana (Collected):</strong> Masukkan angka total donasi terkumpul terkini (tanpa titik/koma, contoh: <code>45200000</code> untuk Rp 45.200.000). Bilah persentase capaian di website publik akan otomatis dihitung ulang.</li>
+        <li><strong>Target Dana:</strong> Tentukan pagu target pembiayaan program (contoh: <code>50000000</code>).</li>
+        <li><strong>Status Label:</strong> Pilih apakah program masih <em>"Donasi Terbuka"</em>, <em>"Penyaluran Berjalan"</em>, atau <em>"Target Terpenuhi"</em>.</li>
+        <li><strong>URL Kampanye Kitabisa:</strong> Tautkan link halaman donasi resmi Kitabisa agar donatur langsung dialihkan ke pembayaran sah.</li>
+        <li><strong>Laporan Perkembangan (Story):</strong> Tuliskan dokumentasi singkat hasil penyaluran dana (misal: perbaikan kanopi teras pantai, pengadaan dispenser air minum jamaah).</li>
+      </ul>
+    </div>
+
+    <h1>5. Modul 4: Manajemen Berita & Ekstraksi AI</h1>
+    <p>
+      Publikasi kegiatan masjid di media daring dapat dimasukkan secara manual maupun dengan memanfaatkan fitur mutakhir <strong>Smart URL Extractor</strong>.
+    </p>
+
+    <div class="box box-navy">
+      <div class="box-title">✨ Fitur Ekstraksi Berita Otomatis (Smart Extractor)</div>
+      Bila kegiatan masjid diliput oleh portal berita online (misal: <em>Detik.com, Kompas.com, Antara Bali, Tribun Bali</em>), Anda tidak perlu mengetik ulang isi berita:
+      <ol style="margin-top: 6px;">
+        <li>Salin (*copy*) alamat link/URL artikel berita dari browser Anda.</li>
+        <li>Tempelkan (*paste*) URL tersebut ke dalam kolom input <strong>"URL Berita / Artikel"</strong>.</li>
+        <li>Klik tombol <strong>"Ekstrak dengan AI / URL"</strong> (ikon tongkat bintang).</li>
+        <li>Sistem secara otomatis akan mengambil <strong>Judul Berita, Nama Media, Tanggal Publikasi,</strong> dan <strong>Ringkasan Cuplikan (Excerpt)</strong>.</li>
+        <li>Periksa kembali data hasil ekstraksi, sesuaikan kategori jika diperlukan, lalu klik <strong>"Simpan Berita"</strong>.</li>
+      </ol>
+    </div>
+
+    <h3>Input Berita Manual</h3>
+    <p>
+      Untuk rilis pers internal DKM yang belum dimuat media luar, Anda dapat mengisi judul, nama media pengisi (misal: <em>Media DKM Pantai Bali</em>), tanggal, excerpt, serta memilih gambar sampul dari daftar yang tersedia.
+    </p>
+
+    <div class="page-footer">
+      <span>Panduan Administrator DKM &bull; Masjid Pantai Bali</span>
+      <span>Halaman 4</span>
+    </div>
+  </div>
+
+  <!-- ================= HALAMAN 5: PEMELIHARAAN & SOP ================= -->
+  <div class="content-page">
+    <div class="header-bar">
+      <span class="logo-text">Masjid Pantai Bali &bull; Panduan Admin DKM</span>
+      <span class="tag">Bagian 4: Pemeliharaan Sistem & SOP</span>
+    </div>
+
+    <h1>6. Alur Deployment & Pemeliharaan Sistem</h1>
+    <p>
+      Portal Masjid Pantai Bali dibangun dengan standar industri terkini, memadukan frontend React modern yang di-hosting pada jaringan edge global Vercel dan repositori kode terpusat di GitHub:
+    </p>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width: 150px;">Komponen</th>
+          <th>Keterangan Teknis & Prosedur</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Repositori GitHub</strong></td>
+          <td><code>didikpri07/Masjid-pantai-bali</code> &bull; Terdiri atas branch utama <code>main</code> (produksi) dan <code>preview-dev</code> (pengembangan).</td>
+        </tr>
+        <tr>
+          <td><strong>Platform Hosting</strong></td>
+          <td><strong>Vercel Edge Network</strong> &bull; Setiap kali ada pembaruan kode yang di-push ke branch <code>main</code>, Vercel secara otomatis membangun (*build*) dan mendistribusikan versi terbaru ke seluruh server dunia dalam waktu kurang dari 60 detik.</td>
+        </tr>
+        <tr>
+          <td><strong>Penyimpanan Sesi</strong></td>
+          <td>Menggunakan <em>Secure Memory Storage</em> dengan fallback <em>Browser LocalStorage</em> yang terenkripsi token sesi untuk mencegah kebocoran sesi di komputer bersama.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Troubleshooting (Penanganan Masalah Umum)</h2>
+    
+    <div class="box box-gold">
+      <div class="box-title">⚠️ Mengatasi Tampilan Lama yang Tersangkut di Browser (Cache)</div>
+      Jika Anda baru saja memperbarui website atau password namun peramban masih menampilkan tampilan lama atau gagal login:
+      <ul>
+        <li>Lakukan <strong>Hard Reload / Clear Cache</strong>:
+          <ul>
+            <li>Windows / Linux: Tekan tombol <code>Ctrl + F5</code> atau <code>Ctrl + Shift + R</code>.</li>
+            <li>Mac OS: Tekan tombol <code>Cmd + Shift + R</code>.</li>
+            <li>Smartphone Android/iPhone: Buka Pengaturan Browser &gt; Riwayat &gt; Hapus Data Penjelajahan (Centang Cache).</li>
+          </ul>
+        </li>
+        <li>Pastikan teks emas <code>Password: MasjidPantai2026</code> telah terlihat pada formulir login sebelum memasukkan kata sandi.</li>
+      </ul>
+    </div>
+
+    <h2>Standar Operasional Prosedur (SOP) Admin DKM</h2>
+    <div class="grid-2">
+      <div class="card card-navy">
+        <div class="card-title">📋 Cek Rutin Harian (Daily Routine)</div>
+        <ul>
+          <li>Periksa kotak pesan jamaah setiap pagi pukul 09.00 WITA dan sore pukul 17.00 WITA.</li>
+          <li>Pastikan jadwal sholat hari bersangkutan berjalan akurat dan sinkron.</li>
+          <li>Periksa apakah ada pertanyaan mendesak terkait akad nikah atau kunjungan bus wisata.</li>
+        </ul>
+      </div>
+      <div class="card card-navy">
+        <div class="card-title">📅 Cek Mingguan (Weekly Routine)</div>
+        <ul>
+          <li>Perbarui jadwal penceramah sholat Jumat setiap hari Rabu sore.</li>
+          <li>Perbarui data penerimaan donasi Kitabisa dan infaq transfer BSI setiap hari Senin.</li>
+          <li>Tambahkan dokumentasi foto kegiatan pekanan ke modul galeri/berita.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="page-footer">
+      <span>Panduan Administrator DKM &bull; Masjid Pantai Bali</span>
+      <span>Halaman 5 (Selesai)</span>
+    </div>
+  </div>
+
+</body>
+</html>
