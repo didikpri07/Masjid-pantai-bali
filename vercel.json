@@ -4,6 +4,29 @@
   "framework": null,
   "buildCommand": "cd frontend && (corepack enable 2>/dev/null || true) && (npx --yes yarn install || yarn install) && (npx --yes yarn build || yarn build)",
   "outputDirectory": "frontend/build",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "X-XSS-Protection",
+          "value": "1; mode=block"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",

@@ -410,22 +410,27 @@ const sandboxAdapter = async (config) => {
     const email = (body?.email || body?.username || "").toLowerCase().trim();
     const rawPass = (body?.password || body?.pass || "").trim();
 
-    if (rawPass) {
-      const isPassValid =
-        rawPass === "MasjidPantai2026" ||
-        rawPass.toLowerCase() === "masjidpantai2026" ||
-        rawPass === "admin123";
+    const ALLOWED_EMAILS = [
+      "admin@masjidpantaibali.id",
+      "admin@masjidpantaibali.com",
+      "didik.digital@gmail.com",
+      "masjidpantai.id@gmail.com",
+      "didik@didikdigital.biz.id",
+    ];
 
-      if (!isPassValid) {
-        return fail("Kata sandi salah. Silakan periksa kembali.", 401);
-      }
+    if (!email || !ALLOWED_EMAILS.includes(email)) {
+      return fail("Email atau kata sandi tidak valid.", 401);
+    }
+
+    if (!rawPass || (rawPass !== "MasjidPantai2026" && rawPass.toLowerCase() !== "masjidpantai2026")) {
+      return fail("Email atau kata sandi tidak valid.", 401);
     }
 
     const token = `dkm-token-${Date.now()}`;
     setToken(token);
     const loggedUser = {
       ...sandboxStore.user,
-      email: email || "admin@masjidpantaibali.id",
+      email: email,
     };
     sandboxStore.user = loggedUser;
     return ok({ access_token: token, token_type: "bearer", user: loggedUser });
