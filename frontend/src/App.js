@@ -10,6 +10,7 @@ import AdminLogin from "@/pages/AdminLogin";
 import AdminDashboard from "@/pages/AdminDashboard";
 import AuthCallback from "@/pages/AuthCallback";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { Analytics } from "@vercel/analytics/react";
 
 const IS_SANDBOX = isSandboxedFrame();
 const RouterComponent = IS_SANDBOX ? MemoryRouter : BrowserRouter;
@@ -94,6 +95,7 @@ function App() {
         </AuthProvider>
         <Toaster position="bottom-right" richColors closeButton />
       </RouterComponent>
+      <Analytics />
     </div>
   );
 }
