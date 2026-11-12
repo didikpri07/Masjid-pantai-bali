@@ -357,7 +357,56 @@ const sandboxAdapter = async (config) => {
     }
     return ok(sandboxStore.user);
   }
-  if (path.startsWith("/auth/login") || path.startsWith("/auth/google")) {
+  if (path.startsWith("/auth/google")) {
+    let email = (body?.email || "").toLowerCase().trim();
+    let name = body?.name || "Admin DKM";
+    let picture = body?.picture || null;
+
+    // Jika menerima Google ID token (JWT), decode payload-nya
+    if (body?.credential && typeof body.credential === "string") {
+      try {
+        const parts = body.credential.split(".");
+        if (parts.length === 3) {
+          const payloadJson = atob(parts[1].replace(/-/g, "+").replace(/_/g, "/"));
+          const parsed = JSON.parse(payloadJson);
+          if (parsed?.email) email = parsed.email.toLowerCase().trim();
+          if (parsed?.name) name = parsed.name;
+          if (parsed?.picture) picture = parsed.picture;
+        }
+      } catch (e) {
+        // Abaikan kegagalan decode fallback ke default
+      }
+    }
+
+    const ALLOWED_EMAILS = [
+      "admin@masjidpantaibali.id",
+      "admin@masjidpantaibali.com",
+      "didik.digital@gmail.com",
+      "masjidpantai.id@gmail.com",
+      "didik@didikdigital.biz.id",
+    ];
+
+    if (email && !ALLOWED_EMAILS.includes(email)) {
+      return fail(
+        `Akun Google (${email}) tidak terdaftar dalam daftar pengurus Admin DKM.`,
+        403
+      );
+    }
+
+    const token = `dkm-token-google-${Date.now()}`;
+    setToken(token);
+    const loggedUser = {
+      ...sandboxStore.user,
+      email: email || "didik.digital@gmail.com",
+      name: name,
+      picture: picture,
+      provider: "google",
+    };
+    sandboxStore.user = loggedUser;
+    return ok({ access_token: token, token_type: "bearer", user: loggedUser });
+  }
+
+  if (path.startsWith("/auth/login")) {
     const email = (body?.email || body?.username || "").toLowerCase().trim();
     const rawPass = (body?.password || body?.pass || "").trim();
 
