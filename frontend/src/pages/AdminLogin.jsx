@@ -49,51 +49,41 @@ export default function AdminLogin() {
     [applySession, navigate]
   );
 
+  const [googleReady, setGoogleReady] = useState(false);
+
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) return;
     const scriptId = "google-identity-services";
+    const initGsi = () => {
+      if (window.google?.accounts?.id) {
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleGoogleCredential,
+          auto_select: false,
+          cancel_on_tap_outside: true,
+        });
+        setGoogleReady(true);
+      }
+    };
+
     if (!document.getElementById(scriptId)) {
       const script = document.createElement("script");
       script.id = scriptId;
       script.src = "https://accounts.google.com/gsi/client";
       script.async = true;
       script.defer = true;
-      script.onload = () => {
-        if (window.google?.accounts?.id) {
-          window.google.accounts.id.initialize({
-            client_id: GOOGLE_CLIENT_ID,
-            callback: handleGoogleCredential,
-          });
-        }
-      };
+      script.onload = initGsi;
       document.head.appendChild(script);
-    } else if (window.google?.accounts?.id) {
-      window.google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: handleGoogleCredential,
-      });
+    } else {
+      initGsi();
     }
   }, [handleGoogleCredential]);
-
-  const submit = async (e) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      await login(email.trim(), password);
-      toast.success("Berhasil masuk");
-      navigate("/admin", { replace: true });
-    } catch (err) {
-      toast.error("Gagal masuk", { description: formatApiError(err.response?.data?.detail) });
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const googleLogin = () => {
     if (!GOOGLE_CLIENT_ID) {
       toast.info("Google OAuth belum dikonfigurasi", {
         description:
-          "Silakan masuk menggunakan Email & Kata Sandi DKM, atau atur REACT_APP_GOOGLE_CLIENT_ID pada environment.",
+          "Pastikan REACT_APP_GOOGLE_CLIENT_ID telah ditambahkan di Vercel Environment Variables dan project telah di-redeploy.",
       });
       return;
     }
@@ -120,7 +110,25 @@ export default function AdminLogin() {
       });
       tokenClient.requestAccessToken();
     } else if (window.google?.accounts?.id) {
-      window.google.accounts.id.prompt();
+      window.google.accounts.id.prompt((notification) => {
+        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+          console.warn("Google One Tap prompt not displayed:", notification.getNotDisplayedReason?.());
+        }
+      });
+    }
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await login(email.trim(), password);
+      toast.success("Berhasil masuk");
+      navigate("/admin", { replace: true });
+    } catch (err) {
+      toast.error("Gagal masuk", { description: formatApiError(err.response?.data?.detail) });
+    } finally {
+      setBusy(false);
     }
   };
 
