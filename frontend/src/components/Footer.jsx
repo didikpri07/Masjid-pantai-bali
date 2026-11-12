@@ -2,11 +2,13 @@ import { Instagram, ArrowUp, ShieldCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { NAV_LINKS, SITE } from "@/lib/data";
 import { useScrollTo } from "@/hooks/useLenis";
+import { useAuth } from "@/context/AuthContext";
 import { Logo } from "@/components/Logo";
 
 export const Footer = () => {
   const scrollTo = useScrollTo();
   const navigate = useNavigate();
+  const { user } = useAuth();
   return (
     <footer className="relative overflow-hidden bg-navy text-sand-50" data-testid="site-footer">
       <div className="mx-auto max-w-[1400px] px-6 pb-10 pt-20 lg:px-12">
@@ -59,14 +61,16 @@ export const Footer = () => {
             </p>
           </div>
           <div className="flex items-center gap-5">
-            <button
-              type="button"
-              onClick={() => navigate("/admin")}
-              className="inline-flex items-center gap-1.5 text-sand-50/60 transition-colors hover:text-gold"
-              data-testid="footer-admin-link"
-            >
-              <ShieldCheck className="h-3.5 w-3.5" /> Portal Pengurus DKM
-            </button>
+            {user && (
+              <button
+                type="button"
+                onClick={() => navigate("/admin")}
+                className="inline-flex items-center gap-1.5 text-sand-50/60 transition-colors hover:text-gold"
+                data-testid="footer-admin-link"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" /> Dashboard DKM
+              </button>
+            )}
             <button onClick={() => scrollTo("#beranda")} className="inline-flex items-center gap-2 transition-colors hover:text-gold" data-testid="footer-back-to-top">
               Kembali ke atas <ArrowUp className="h-3.5 w-3.5" />
             </button>
