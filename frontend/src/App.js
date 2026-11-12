@@ -11,6 +11,7 @@ import AdminDashboard from "@/pages/AdminDashboard";
 import AuthCallback from "@/pages/AuthCallback";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Analytics } from "@vercel/analytics/react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 
 const IS_SANDBOX = isSandboxedFrame();
 const RouterComponent = IS_SANDBOX ? MemoryRouter : BrowserRouter;
@@ -96,6 +97,7 @@ function App() {
         <Toaster position="bottom-right" richColors closeButton />
       </RouterComponent>
       <Analytics />
+      <SpeedInsights />
     </div>
   );
 }
