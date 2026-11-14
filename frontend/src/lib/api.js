@@ -383,6 +383,7 @@ const sandboxAdapter = async (config) => {
       "admin@masjidpantaibali.com",
       "didik.digital@gmail.com",
       "masjidpantai.id@gmail.com",
+      "firmansyahdimmy@gmail.com",
       "didik@didikdigital.biz.id",
     ];
 
@@ -415,6 +416,7 @@ const sandboxAdapter = async (config) => {
       "admin@masjidpantaibali.com",
       "didik.digital@gmail.com",
       "masjidpantai.id@gmail.com",
+      "firmansyahdimmy@gmail.com",
       "didik@didikdigital.biz.id",
     ];
 

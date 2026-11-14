@@ -225,7 +225,7 @@ JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_MINUTES = 60 * 12
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@masjidpantaibali.com").lower()
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "MasjidPantai2026")
-DEFAULT_ALLOWED_EMAILS = "admin@masjidpantaibali.id,admin@masjidpantaibali.com,didik.digital@gmail.com,masjidpantai.id@gmail.com,didik@didikdigital.biz.id"
+DEFAULT_ALLOWED_EMAILS = "admin@masjidpantaibali.id,admin@masjidpantaibali.com,didik.digital@gmail.com,masjidpantai.id@gmail.com,firmansyahdimmy@gmail.com,didik@didikdigital.biz.id"
 ALLOWED_ADMIN_EMAILS = {
     e.strip().lower()
     for e in os.environ.get("ADMIN_ALLOWED_EMAILS", DEFAULT_ALLOWED_EMAILS).split(",")
