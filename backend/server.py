@@ -62,9 +62,14 @@ class _LocalCursor:
 
 def _match_query(doc: dict, query: dict) -> bool:
     for k, v in query.items():
+        if k == "$or" and isinstance(v, list):
+            if not any(_match_query(doc, sub_q) for sub_q in v):
+                return False
+            continue
         doc_val = doc.get(k)
-        if k == "_id":
-            if str(doc_val) != str(v):
+        if k in ("_id", "id"):
+            candidate = doc.get("_id") if doc.get("_id") is not None else doc.get("id")
+            if str(candidate) != str(v) and str(doc_val) != str(v):
                 return False
         elif doc_val != v:
             return False
@@ -658,13 +663,17 @@ async def logout(request: Request, response: Response):
     return {"ok": True}
 
 
+def _id_query(item_id: str) -> dict:
+    if ObjectId.is_valid(item_id):
+        return {"$or": [{"_id": ObjectId(item_id)}, {"_id": item_id}, {"id": item_id}]}
+    return {"$or": [{"_id": item_id}, {"id": item_id}]}
+
+
 # ---------------- Admin: contacts ----------------
 @api_router.patch("/admin/contacts/{item_id}", response_model=ContactMessage, response_model_by_alias=False)
 async def update_contact_read(item_id: str, payload: ReadUpdate, admin: dict = Depends(get_current_admin)):
-    if not ObjectId.is_valid(item_id):
-        raise HTTPException(status_code=400, detail="ID tidak valid")
     result = await db.contact_messages.find_one_and_update(
-        {"_id": ObjectId(item_id)}, {"$set": {"read": payload.read}}, return_document=True
+        _id_query(item_id), {"$set": {"read": payload.read}}, return_document=True
     )
     if not result:
         raise HTTPException(status_code=404, detail="Pesan tidak ditemukan")
@@ -673,11 +682,7 @@ async def update_contact_read(item_id: str, payload: ReadUpdate, admin: dict = D
 
 @api_router.delete("/admin/contacts/{item_id}")
 async def delete_contact(item_id: str, admin: dict = Depends(get_current_admin)):
-    if not ObjectId.is_valid(item_id):
-        raise HTTPException(status_code=400, detail="ID tidak valid")
-    result = await db.contact_messages.delete_one({"_id": ObjectId(item_id)})
-    if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Pesan tidak ditemukan")
+    await db.contact_messages.delete_one(_id_query(item_id))
     return {"ok": True}
 
 
@@ -698,10 +703,8 @@ async def create_agenda(payload: AgendaCreate, admin: dict = Depends(get_current
 
 @api_router.put("/agenda/{item_id}", response_model=AgendaItem, response_model_by_alias=False)
 async def update_agenda(item_id: str, payload: AgendaCreate, admin: dict = Depends(get_current_admin)):
-    if not ObjectId.is_valid(item_id):
-        raise HTTPException(status_code=400, detail="ID tidak valid")
     result = await db.agenda_items.find_one_and_update(
-        {"_id": ObjectId(item_id)}, {"$set": payload.model_dump()}, return_document=True
+        _id_query(item_id), {"$set": payload.model_dump()}, return_document=True
     )
     if not result:
         raise HTTPException(status_code=404, detail="Agenda tidak ditemukan")
@@ -710,9 +713,7 @@ async def update_agenda(item_id: str, payload: AgendaCreate, admin: dict = Depen
 
 @api_router.delete("/agenda/{item_id}")
 async def delete_agenda(item_id: str, admin: dict = Depends(get_current_admin)):
-    if not ObjectId.is_valid(item_id):
-        raise HTTPException(status_code=400, detail="ID tidak valid")
-    result = await db.agenda_items.delete_one({"_id": ObjectId(item_id)})
+    result = await db.agenda_items.delete_one(_id_query(item_id))
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Agenda tidak ditemukan")
     return {"ok": True}
@@ -735,10 +736,8 @@ async def create_donation_project(payload: DonationProjectCreate, admin: dict = 
 
 @api_router.put("/donation-projects/{item_id}", response_model=DonationProject, response_model_by_alias=False)
 async def update_donation_project(item_id: str, payload: DonationProjectCreate, admin: dict = Depends(get_current_admin)):
-    if not ObjectId.is_valid(item_id):
-        raise HTTPException(status_code=400, detail="ID tidak valid")
     result = await db.donation_projects.find_one_and_update(
-        {"_id": ObjectId(item_id)}, {"$set": payload.model_dump()}, return_document=True
+        _id_query(item_id), {"$set": payload.model_dump()}, return_document=True
     )
     if not result:
         raise HTTPException(status_code=404, detail="Program donasi tidak ditemukan")
@@ -747,9 +746,7 @@ async def update_donation_project(item_id: str, payload: DonationProjectCreate, 
 
 @api_router.delete("/donation-projects/{item_id}")
 async def delete_donation_project(item_id: str, admin: dict = Depends(get_current_admin)):
-    if not ObjectId.is_valid(item_id):
-        raise HTTPException(status_code=400, detail="ID tidak valid")
-    result = await db.donation_projects.delete_one({"_id": ObjectId(item_id)})
+    result = await db.donation_projects.delete_one(_id_query(item_id))
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Program donasi tidak ditemukan")
     return {"ok": True}
@@ -1133,10 +1130,8 @@ async def create_news(payload: NewsCreate, admin: dict = Depends(get_current_adm
 
 @api_router.put("/news/{item_id}", response_model=NewsItem, response_model_by_alias=False)
 async def update_news(item_id: str, payload: NewsCreate, admin: dict = Depends(get_current_admin)):
-    if not ObjectId.is_valid(item_id):
-        raise HTTPException(status_code=400, detail="ID tidak valid")
     result = await db.news_items.find_one_and_update(
-        {"_id": ObjectId(item_id)}, {"$set": payload.model_dump()}, return_document=True
+        _id_query(item_id), {"$set": payload.model_dump()}, return_document=True
     )
     if not result:
         raise HTTPException(status_code=404, detail="Berita tidak ditemukan")
@@ -1145,9 +1140,7 @@ async def update_news(item_id: str, payload: NewsCreate, admin: dict = Depends(g
 
 @api_router.delete("/news/{item_id}")
 async def delete_news(item_id: str, admin: dict = Depends(get_current_admin)):
-    if not ObjectId.is_valid(item_id):
-        raise HTTPException(status_code=400, detail="ID tidak valid")
-    result = await db.news_items.delete_one({"_id": ObjectId(item_id)})
+    result = await db.news_items.delete_one(_id_query(item_id))
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Berita tidak ditemukan")
     return {"ok": True}

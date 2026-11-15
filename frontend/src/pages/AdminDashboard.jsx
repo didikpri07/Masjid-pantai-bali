@@ -99,13 +99,13 @@ function MessagesTab() {
         </p>
       </div>
 
-      {messages.length === 0 ? (
+      {safeMessages.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-navy/15 p-12 text-center text-slate-500" data-testid="messages-empty">
           Belum ada pesan masuk.
         </div>
       ) : (
         <div className="space-y-4">
-          {messages.map((m) => (
+          {safeMessages.map((m) => (
             <article
               key={m.id}
               className={`rounded-3xl border p-6 transition-colors ${m.read ? "border-navy/10 bg-white" : "border-gold bg-gold/[0.06]"}`}

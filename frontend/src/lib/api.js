@@ -16,7 +16,7 @@ export const isSandboxedFrame = () => {
 };
 
 export const isStandaloneMode = () => {
-  return isSandboxedFrame() || !process.env.REACT_APP_BACKEND_URL;
+  return isSandboxedFrame();
 };
 
 const memStorage = {};
@@ -47,6 +47,55 @@ export const clearToken = () => {
   }
 };
 
+const LEGACY_DUMMY_IDS = new Set(["inq-1", "inq-2"]);
+const LEGACY_DUMMY_NAMES = new Set([
+  "H. Ahmad Fauzi (KBIH Al-Haramain)",
+  "Hj. Siti Rahmawati (Surabaya)",
+]);
+
+const cleanDummyInquiries = (list) => {
+  if (!Array.isArray(list)) return [];
+  return list.filter(
+    (item) =>
+      item &&
+      !LEGACY_DUMMY_IDS.has(String(item.id || item._id || "")) &&
+      !LEGACY_DUMMY_NAMES.has(String(item.name || "").trim())
+  );
+};
+
+const loadPersisted = (key, fallback) => {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      const stored = window.localStorage.getItem(`mpb_sandbox_${key}`);
+      if (stored !== null) {
+        const parsed = JSON.parse(stored);
+        if (key === "inquiries") {
+          const cleaned = cleanDummyInquiries(parsed);
+          if (cleaned.length !== (Array.isArray(parsed) ? parsed.length : 0)) {
+            window.localStorage.setItem(`mpb_sandbox_${key}`, JSON.stringify(cleaned));
+          }
+          return cleaned;
+        }
+        return parsed;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return fallback;
+};
+
+const persistSandbox = (key, val) => {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      const toStore = key === "inquiries" ? cleanDummyInquiries(val) : val;
+      window.localStorage.setItem(`mpb_sandbox_${key}`, JSON.stringify(toStore));
+    }
+  } catch {
+    // ignore
+  }
+};
+
 const sandboxStore = {
   prayerTimes: {
     source: "aladhan",
@@ -62,7 +111,7 @@ const sandboxStore = {
       { key: "isya", name: "Isya", arabic: "العشاء", time: "19:23" },
     ],
   },
-  agenda: [
+  agenda: loadPersisted("agenda", [
     {
       id: "ag-1",
       category: "rutin",
@@ -117,29 +166,10 @@ const sandboxStore = {
       highlights: ["Manasik Akbar", "Bakti Ekologi Pantai", "Santunan Pesisir"],
       order: 2,
     },
-  ],
-  donationProjects: DONATION_PROJECTS_FALLBACK.map((p) => ({ ...p })),
-  news: NEWS_FALLBACK.map((n) => ({ ...n })),
-  inquiries: [
-    {
-      id: "inq-1",
-      name: "H. Ahmad Fauzi (KBIH Al-Haramain)",
-      contact: "081234567890",
-      subject: "Jadwal Manasik Haji",
-      message: "Assalamualaikum, kami berencana membawa 120 jamaah calon haji untuk simulasi manasik di Bali Manasik Center bulan depan.",
-      read: false,
-      created_at: "2026-11-08T08:30:00Z",
-    },
-    {
-      id: "inq-2",
-      name: "Hj. Siti Rahmawati (Surabaya)",
-      contact: "081398765432",
-      subject: "Donasi & Konfirmasi Transfer",
-      message: "Alhamdulillah sudah transfer infaq penyelesaian menara ke rekening BSI Yayasan Masjid Pantai Nusantara. Mohon doa keberkahan.",
-      read: true,
-      created_at: "2026-11-07T14:15:00Z",
-    },
-  ],
+  ]),
+  donationProjects: loadPersisted("donationProjects", DONATION_PROJECTS_FALLBACK.map((p) => ({ ...p }))),
+  news: loadPersisted("news", NEWS_FALLBACK.map((n) => ({ ...n }))),
+  inquiries: loadPersisted("inquiries", []),
   user: {
     id: "admin-preview",
     email: "admin@masjidpantaibali.id",
@@ -449,6 +479,7 @@ const sandboxAdapter = async (config) => {
     if (method === "POST") {
       const created = { ...body, id: `${prefix}-${Date.now()}` };
       sandboxStore[key] = [...sandboxStore[key], created];
+      persistSandbox(key, sandboxStore[key]);
       return ok(created, 201);
     }
     if ((method === "PUT" || method === "PATCH") && id) {
@@ -460,10 +491,12 @@ const sandboxAdapter = async (config) => {
         }
         return item;
       });
+      persistSandbox(key, sandboxStore[key]);
       return ok(updated || { ...body, id });
     }
     if (method === "DELETE" && id) {
       sandboxStore[key] = sandboxStore[key].filter((item) => String(item.id) !== String(id));
+      persistSandbox(key, sandboxStore[key]);
       return ok({ ok: true });
     }
     return ok([]);
@@ -508,6 +541,7 @@ const sandboxAdapter = async (config) => {
         created_at: new Date().toISOString(),
       };
       sandboxStore.news = [created, ...sandboxStore.news];
+      persistSandbox("news", sandboxStore.news);
       return ok(created, 201);
     }
     return handleCollection("news", "news");
@@ -523,6 +557,7 @@ const sandboxAdapter = async (config) => {
         created_at: new Date().toISOString(),
       };
       sandboxStore.inquiries = [created, ...sandboxStore.inquiries];
+      persistSandbox("inquiries", sandboxStore.inquiries);
       return ok(created, 201);
     }
   }
@@ -546,6 +581,53 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+const syncLiveResponseToLocal = (response) => {
+  try {
+    const cfg = response?.config;
+    if (!cfg) return;
+    const method = (cfg.method || "get").toUpperCase();
+    const path = normalizePath(cfg.url || "");
+    const data = response?.data;
+
+    if (path === "/contact") {
+      if (method === "GET" && Array.isArray(data)) {
+        sandboxStore.inquiries = cleanDummyInquiries(data);
+        persistSandbox("inquiries", sandboxStore.inquiries);
+      } else if (method === "POST" && data && data.id) {
+        const existing = cleanDummyInquiries(sandboxStore.inquiries).filter(
+          (item) => String(item.id) !== String(data.id)
+        );
+        sandboxStore.inquiries = [data, ...existing];
+        persistSandbox("inquiries", sandboxStore.inquiries);
+      }
+    } else if (path.startsWith("/admin/contacts/")) {
+      const id = decodeURIComponent(path.replace("/admin/contacts/", "").split("/")[0]);
+      if (method === "DELETE") {
+        sandboxStore.inquiries = cleanDummyInquiries(sandboxStore.inquiries).filter(
+          (item) => String(item.id) !== String(id)
+        );
+        persistSandbox("inquiries", sandboxStore.inquiries);
+      } else if (method === "PATCH" && data) {
+        sandboxStore.inquiries = cleanDummyInquiries(sandboxStore.inquiries).map((item) =>
+          String(item.id) === String(id) ? { ...item, ...data } : item
+        );
+        persistSandbox("inquiries", sandboxStore.inquiries);
+      }
+    } else if (path === "/agenda" && method === "GET" && Array.isArray(data)) {
+      sandboxStore.agenda = data;
+      persistSandbox("agenda", data);
+    } else if (path === "/donation-projects" && method === "GET" && Array.isArray(data)) {
+      sandboxStore.donationProjects = data;
+      persistSandbox("donationProjects", data);
+    } else if (path === "/news" && method === "GET" && Array.isArray(data)) {
+      sandboxStore.news = data;
+      persistSandbox("news", data);
+    }
+  } catch {
+    // ignore sync errors
+  }
+};
+
 const handleFallbackResponse = async (response) => {
   const isHtml =
     typeof response.data === "string" &&
@@ -555,10 +637,21 @@ const handleFallbackResponse = async (response) => {
   if (isHtml && response.config) {
     return sandboxAdapter(response.config);
   }
+  syncLiveResponseToLocal(response);
   return response;
 };
 
 const handleFallbackError = async (error) => {
+  const status = error?.response?.status;
+  // Preserve real authentication & validation errors from the live backend
+  if (
+    status &&
+    [400, 401, 403, 422].includes(status) &&
+    error?.response?.data &&
+    typeof error.response.data === "object"
+  ) {
+    return Promise.reject(error);
+  }
   if (error.config) {
     try {
       return await sandboxAdapter(error.config);
