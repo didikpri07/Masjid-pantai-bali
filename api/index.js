@@ -359,20 +359,35 @@ const LOCAL_DB_PATH = process.env.LOCAL_DB_PATH
   ? "/tmp/mpb_live_db.json"
   : path.resolve(__dirname, "..", "backend", ".local_db.json");
 
+let mongodbModule = null;
+try {
+  mongodbModule = require("mongodb");
+} catch {
+  mongodbModule = null;
+}
+
+let lastMongoError = null;
+
 async function getMongoDb() {
-  const mongoUrl = (process.env.MONGO_URL || process.env.MONGODB_URI || "").trim();
+  const mongoUrl = (process.env.MONGO_URL || process.env.MONGODB_URI || "")
+    .trim()
+    .replace(/^["']+|["']+$/g, "");
   if (!mongoUrl) return null;
   try {
     if (global.__mpbMongoDb) return global.__mpbMongoDb;
-    const { MongoClient } = require("mongodb");
-    const client = new MongoClient(mongoUrl, { serverSelectionTimeoutMS: 4000 });
+    const MongoClient = mongodbModule ? mongodbModule.MongoClient : require("mongodb").MongoClient;
+    const client = new MongoClient(mongoUrl, { serverSelectionTimeoutMS: 5000 });
     await client.connect();
-    const dbName = process.env.DB_NAME || "masjid_pantai_bali";
+    const dbName =
+      (process.env.DB_NAME || "masjid_pantai_bali").trim().replace(/^["']+|["']+$/g, "") ||
+      "masjid_pantai_bali";
     global.__mpbMongoClient = client;
     global.__mpbMongoDb = client.db(dbName);
+    lastMongoError = null;
     return global.__mpbMongoDb;
   } catch (err) {
-    console.warn("MongoDB connection unavailable, falling back to next storage tier:", err.message);
+    lastMongoError = err.message || String(err);
+    console.warn("MongoDB connection unavailable, falling back to next storage tier:", lastMongoError);
     return null;
   }
 }
@@ -531,12 +546,7 @@ function saveFileState(state) {
 async function persistCollectionChange(ctx, collectionName, action, itemOrId, updatePayload) {
   if (ctx.mode === "mongodb" && ctx.mongoDb) {
     const col = ctx.mongoDb.collection(collectionName);
-    let ObjectId = null;
-    try {
-      ObjectId = require("mongodb").ObjectId;
-    } catch {
-      ObjectId = null;
-    }
+    const ObjectId = mongodbModule ? mongodbModule.ObjectId : null;
     const buildIdFilter = (idStr) => {
       const filters = [{ id: String(idStr) }, { _id: String(idStr) }];
       if (ObjectId && /^[0-9a-fA-F]{24}$/.test(String(idStr))) {
@@ -552,7 +562,10 @@ async function persistCollectionChange(ctx, collectionName, action, itemOrId, up
     }
     if (action === "update") {
       const filter = buildIdFilter(itemOrId);
-      await col.updateOne(filter, { $set: updatePayload });
+      const cleanUpdate = { ...updatePayload };
+      delete cleanUpdate._id;
+      delete cleanUpdate.id;
+      await col.updateOne(filter, { $set: cleanUpdate });
       const updated = await col.findOne(filter);
       if (!updated) return null;
       const copy = { ...updated, id: String(updated.id || updated._id) };
@@ -1047,6 +1060,9 @@ module.exports = async function handler(req, res) {
         message: "Masjid Pantai Bali API",
         status: "ok",
         storage: ctx.mode,
+        mongo_configured: Boolean((process.env.MONGO_URL || process.env.MONGODB_URI || "").trim()),
+        db_name: (process.env.DB_NAME || "masjid_pantai_bali").trim().replace(/^["']+|["']+$/g, ""),
+        mongo_error: lastMongoError,
       });
     }
 
