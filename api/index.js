@@ -373,6 +373,15 @@ async function getMongoDb() {
     .trim()
     .replace(/^["']+|["']+$/g, "");
   if (!mongoUrl) return null;
+  if (
+    process.env.VERCEL &&
+    (/^mongodb(\+srv)?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(mongoUrl) ||
+      mongoUrl === "mongodb://localhost:27017")
+  ) {
+    lastMongoError =
+      "MONGO_URL saat ini masih berisi 'mongodb://localhost:27017' (database lokal internal Emergent). Gunakan URL cloud 'mongodb+srv://...' dari MongoDB Atlas atau hubungkan Storage langsung di Vercel.";
+    return null;
+  }
   try {
     if (global.__mpbMongoDb) return global.__mpbMongoDb;
     const MongoClient = mongodbModule ? mongodbModule.MongoClient : require("mongodb").MongoClient;
