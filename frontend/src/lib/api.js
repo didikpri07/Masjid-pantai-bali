@@ -47,6 +47,28 @@ export const clearToken = () => {
   }
 };
 
+const loadPersisted = (key, fallback) => {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      const stored = window.localStorage.getItem(`mpb_sandbox_${key}`);
+      if (stored !== null) return JSON.parse(stored);
+    }
+  } catch {
+    // ignore
+  }
+  return fallback;
+};
+
+const persistSandbox = (key, val) => {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      window.localStorage.setItem(`mpb_sandbox_${key}`, JSON.stringify(val));
+    }
+  } catch {
+    // ignore
+  }
+};
+
 const sandboxStore = {
   prayerTimes: {
     source: "aladhan",
@@ -62,7 +84,7 @@ const sandboxStore = {
       { key: "isya", name: "Isya", arabic: "العشاء", time: "19:23" },
     ],
   },
-  agenda: [
+  agenda: loadPersisted("agenda", [
     {
       id: "ag-1",
       category: "rutin",
@@ -117,10 +139,10 @@ const sandboxStore = {
       highlights: ["Manasik Akbar", "Bakti Ekologi Pantai", "Santunan Pesisir"],
       order: 2,
     },
-  ],
-  donationProjects: DONATION_PROJECTS_FALLBACK.map((p) => ({ ...p })),
-  news: NEWS_FALLBACK.map((n) => ({ ...n })),
-  inquiries: [
+  ]),
+  donationProjects: loadPersisted("donationProjects", DONATION_PROJECTS_FALLBACK.map((p) => ({ ...p }))),
+  news: loadPersisted("news", NEWS_FALLBACK.map((n) => ({ ...n }))),
+  inquiries: loadPersisted("inquiries", [
     {
       id: "inq-1",
       name: "H. Ahmad Fauzi (KBIH Al-Haramain)",
@@ -139,7 +161,7 @@ const sandboxStore = {
       read: true,
       created_at: "2026-11-07T14:15:00Z",
     },
-  ],
+  ]),
   user: {
     id: "admin-preview",
     email: "admin@masjidpantaibali.id",
@@ -449,6 +471,7 @@ const sandboxAdapter = async (config) => {
     if (method === "POST") {
       const created = { ...body, id: `${prefix}-${Date.now()}` };
       sandboxStore[key] = [...sandboxStore[key], created];
+      persistSandbox(key, sandboxStore[key]);
       return ok(created, 201);
     }
     if ((method === "PUT" || method === "PATCH") && id) {
@@ -460,10 +483,12 @@ const sandboxAdapter = async (config) => {
         }
         return item;
       });
+      persistSandbox(key, sandboxStore[key]);
       return ok(updated || { ...body, id });
     }
     if (method === "DELETE" && id) {
       sandboxStore[key] = sandboxStore[key].filter((item) => String(item.id) !== String(id));
+      persistSandbox(key, sandboxStore[key]);
       return ok({ ok: true });
     }
     return ok([]);
@@ -508,6 +533,7 @@ const sandboxAdapter = async (config) => {
         created_at: new Date().toISOString(),
       };
       sandboxStore.news = [created, ...sandboxStore.news];
+      persistSandbox("news", sandboxStore.news);
       return ok(created, 201);
     }
     return handleCollection("news", "news");
@@ -523,6 +549,7 @@ const sandboxAdapter = async (config) => {
         created_at: new Date().toISOString(),
       };
       sandboxStore.inquiries = [created, ...sandboxStore.inquiries];
+      persistSandbox("inquiries", sandboxStore.inquiries);
       return ok(created, 201);
     }
   }
