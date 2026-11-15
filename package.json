@@ -5,5 +5,8 @@
   "scripts": {
     "build": "cd frontend && (corepack enable 2>/dev/null || true) && (npx --yes yarn install || yarn install) && (npx --yes yarn build || yarn build)",
     "install": "cd frontend && (corepack enable 2>/dev/null || true) && (npx --yes yarn install || yarn install)"
+  },
+  "dependencies": {
+    "mongodb": "^6.10.0"
   }
 }
