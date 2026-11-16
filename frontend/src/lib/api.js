@@ -53,43 +53,121 @@ const LEGACY_DUMMY_NAMES = new Set([
   "Hj. Siti Rahmawati (Surabaya)",
 ]);
 
+const normalizeUrlKey = (u) =>
+  String(u || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\/(www\.)?/, "")
+    .replace(/\/+$/, "");
+
 const cleanDummyInquiries = (list) => {
   if (!Array.isArray(list)) return [];
-  return list.filter(
-    (item) =>
-      item &&
-      !LEGACY_DUMMY_IDS.has(String(item.id || item._id || "")) &&
-      !LEGACY_DUMMY_NAMES.has(String(item.name || "").trim())
-  );
+  const seen = new Set();
+  return list.filter((item) => {
+    if (!item) return false;
+    const id = String(item.id || item._id || "");
+    const name = String(item.name || "").trim();
+    if (LEGACY_DUMMY_IDS.has(id) || LEGACY_DUMMY_NAMES.has(name)) return false;
+    if (id && seen.has(id)) return false;
+    if (id) seen.add(id);
+    return true;
+  });
 };
+
+export const dedupeListByCollection = (key, list) => {
+  if (!Array.isArray(list)) return [];
+  if (key === "inquiries") return cleanDummyInquiries(list);
+
+  const seenKeys = new Set();
+  const seenIds = new Set();
+  const out = [];
+
+  for (const item of list) {
+    if (!item) continue;
+    const id = String(item.id || item._id || "");
+    const titleKey = String(item.title || "").trim().toLowerCase();
+    let itemKey = "";
+
+    if (key === "donationProjects") {
+      itemKey =
+        String(item.slug || "").trim().toLowerCase() ||
+        normalizeUrlKey(item.url) ||
+        titleKey ||
+        id;
+    } else if (key === "news") {
+      itemKey = normalizeUrlKey(item.url) || titleKey || id;
+    } else if (key === "agenda") {
+      itemKey = `${String(item.category || "rutin").trim().toLowerCase()}::${titleKey || id}`;
+    } else {
+      itemKey = id || titleKey;
+    }
+
+    if (
+      (itemKey && seenKeys.has(itemKey)) ||
+      (titleKey && seenKeys.has(`title:${titleKey}`)) ||
+      (id && seenIds.has(id))
+    ) {
+      continue;
+    }
+    if (itemKey) seenKeys.add(itemKey);
+    if (titleKey) seenKeys.add(`title:${titleKey}`);
+    if (id) seenIds.add(id);
+    out.push(item);
+  }
+
+  if (key === "news") {
+    return out
+      .sort(
+        (a, b) =>
+          (Number(a.order) || 999) - (Number(b.order) || 999) ||
+          new Date(b.created_at || 0) - new Date(a.created_at || 0)
+      )
+      .map((n, idx) => ({ ...n, order: idx + 1 }));
+  }
+
+  return out;
+};
+
+const STORAGE_VERSION_PREFIX = "mpb_live_v3_";
+
+// One-time cleanup of stale/duplicate v1/v2 sandbox keys in browser localStorage
+try {
+  if (typeof window !== "undefined" && window.localStorage) {
+    if (!window.localStorage.getItem("mpb_live_v3_migrated")) {
+      ["donationProjects", "news", "agenda", "inquiries"].forEach((k) => {
+        window.localStorage.removeItem(`mpb_sandbox_${k}`);
+      });
+      window.localStorage.setItem("mpb_live_v3_migrated", "1");
+    }
+  }
+} catch {
+  // ignore
+}
 
 const loadPersisted = (key, fallback) => {
   try {
     if (typeof window !== "undefined" && window.localStorage) {
-      const stored = window.localStorage.getItem(`mpb_sandbox_${key}`);
+      const stored = window.localStorage.getItem(`${STORAGE_VERSION_PREFIX}${key}`);
       if (stored !== null) {
         const parsed = JSON.parse(stored);
-        if (key === "inquiries") {
-          const cleaned = cleanDummyInquiries(parsed);
-          if (cleaned.length !== (Array.isArray(parsed) ? parsed.length : 0)) {
-            window.localStorage.setItem(`mpb_sandbox_${key}`, JSON.stringify(cleaned));
-          }
-          return cleaned;
+        const cleaned = dedupeListByCollection(key, parsed);
+        if (key !== "inquiries" && cleaned.length === 0 && Array.isArray(fallback) && fallback.length > 0) {
+          return fallback;
         }
-        return parsed;
+        return cleaned;
       }
     }
   } catch {
     // ignore
   }
-  return fallback;
+  return dedupeListByCollection(key, fallback);
 };
 
 const persistSandbox = (key, val) => {
   try {
     if (typeof window !== "undefined" && window.localStorage) {
-      const toStore = key === "inquiries" ? cleanDummyInquiries(val) : val;
-      window.localStorage.setItem(`mpb_sandbox_${key}`, JSON.stringify(toStore));
+      const toStore = dedupeListByCollection(key, val);
+      window.localStorage.setItem(`${STORAGE_VERSION_PREFIX}${key}`, JSON.stringify(toStore));
     }
   } catch {
     // ignore
@@ -475,10 +553,10 @@ const sandboxAdapter = async (config) => {
   const handleCollection = (key, prefix) => {
     const idMatch = path.match(new RegExp(`^/${prefix}/([^/?#]+)`));
     const id = idMatch ? idMatch[1] : null;
-    if (method === "GET") return ok([...sandboxStore[key]]);
+    if (method === "GET") return ok(dedupeListByCollection(key, sandboxStore[key]));
     if (method === "POST") {
       const created = { ...body, id: `${prefix}-${Date.now()}` };
-      sandboxStore[key] = [...sandboxStore[key], created];
+      sandboxStore[key] = dedupeListByCollection(key, [...sandboxStore[key], created]);
       persistSandbox(key, sandboxStore[key]);
       return ok(created, 201);
     }
@@ -491,6 +569,7 @@ const sandboxAdapter = async (config) => {
         }
         return item;
       });
+      sandboxStore[key] = dedupeListByCollection(key, sandboxStore[key]);
       persistSandbox(key, sandboxStore[key]);
       return ok(updated || { ...body, id });
     }
@@ -502,8 +581,34 @@ const sandboxAdapter = async (config) => {
     return ok([]);
   };
 
+  if (path === "/agenda/restore" && method === "POST") {
+    sandboxStore.agenda = dedupeListByCollection("agenda", [
+      ...sandboxStore.agenda,
+      ...AGENDA_FALLBACK.map((a) => ({ ...a })),
+    ]);
+    persistSandbox("agenda", sandboxStore.agenda);
+    return ok(sandboxStore.agenda, 200);
+  }
   if (path.startsWith("/agenda")) return handleCollection("agenda", "agenda");
+
+  if (path === "/donation-projects/restore" && method === "POST") {
+    sandboxStore.donationProjects = dedupeListByCollection("donationProjects", [
+      ...sandboxStore.donationProjects,
+      ...DONATION_PROJECTS_FALLBACK.map((p) => ({ ...p })),
+    ]);
+    persistSandbox("donationProjects", sandboxStore.donationProjects);
+    return ok(sandboxStore.donationProjects, 200);
+  }
   if (path.startsWith("/donation-projects")) return handleCollection("donationProjects", "donation-projects");
+
+  if (path === "/news/restore" && method === "POST") {
+    sandboxStore.news = dedupeListByCollection("news", [
+      ...sandboxStore.news,
+      ...NEWS_FALLBACK.map((n) => ({ ...n })),
+    ]);
+    persistSandbox("news", sandboxStore.news);
+    return ok(sandboxStore.news, 200);
+  }
   if (path.startsWith("/news/extract") && method === "POST") {
     const extracted = extractNewsFromUrl(body.url, 1);
     return ok(extracted, 200);
@@ -512,10 +617,7 @@ const sandboxAdapter = async (config) => {
     const idMatch = path.match(/^\/news\/([^/?#]+)/);
     const id = idMatch ? idMatch[1] : null;
     if (method === "GET") {
-      const sorted = [...sandboxStore.news].sort(
-        (a, b) => (a.order || 1) - (b.order || 1) || new Date(b.created_at || 0) - new Date(a.created_at || 0)
-      );
-      return ok(sorted);
+      return ok(dedupeListByCollection("news", sandboxStore.news));
     }
     if (method === "POST") {
       let currentData = { ...body };
@@ -540,7 +642,7 @@ const sandboxAdapter = async (config) => {
         id: `news-${Date.now()}`,
         created_at: new Date().toISOString(),
       };
-      sandboxStore.news = [created, ...sandboxStore.news];
+      sandboxStore.news = dedupeListByCollection("news", [created, ...sandboxStore.news]);
       persistSandbox("news", sandboxStore.news);
       return ok(created, 201);
     }
@@ -591,7 +693,9 @@ const syncLiveResponseToLocal = (response) => {
 
     if (path === "/contact") {
       if (method === "GET" && Array.isArray(data)) {
-        sandboxStore.inquiries = cleanDummyInquiries(data);
+        const cleaned = cleanDummyInquiries(data);
+        response.data = cleaned;
+        sandboxStore.inquiries = cleaned;
         persistSandbox("inquiries", sandboxStore.inquiries);
       } else if (method === "POST" && data && data.id) {
         const existing = cleanDummyInquiries(sandboxStore.inquiries).filter(
@@ -613,15 +717,21 @@ const syncLiveResponseToLocal = (response) => {
         );
         persistSandbox("inquiries", sandboxStore.inquiries);
       }
-    } else if (path === "/agenda" && method === "GET" && Array.isArray(data)) {
-      sandboxStore.agenda = data;
-      persistSandbox("agenda", data);
-    } else if (path === "/donation-projects" && method === "GET" && Array.isArray(data)) {
-      sandboxStore.donationProjects = data;
-      persistSandbox("donationProjects", data);
-    } else if (path === "/news" && method === "GET" && Array.isArray(data)) {
-      sandboxStore.news = data;
-      persistSandbox("news", data);
+    } else if ((path === "/agenda" || path === "/agenda/restore") && Array.isArray(data)) {
+      const cleaned = dedupeListByCollection("agenda", data);
+      response.data = cleaned;
+      sandboxStore.agenda = cleaned;
+      persistSandbox("agenda", cleaned);
+    } else if ((path === "/donation-projects" || path === "/donation-projects/restore") && Array.isArray(data)) {
+      const cleaned = dedupeListByCollection("donationProjects", data);
+      response.data = cleaned;
+      sandboxStore.donationProjects = cleaned;
+      persistSandbox("donationProjects", cleaned);
+    } else if ((path === "/news" || path === "/news/restore") && Array.isArray(data)) {
+      const cleaned = dedupeListByCollection("news", data);
+      response.data = cleaned;
+      sandboxStore.news = cleaned;
+      persistSandbox("news", cleaned);
     }
   } catch {
     // ignore sync errors

@@ -19,8 +19,9 @@ import {
   Sparkles,
   Loader2,
   Link2,
+  RotateCcw,
 } from "lucide-react";
-import { api, formatApiError, extractNewsFromUrl } from "@/lib/api";
+import { api, formatApiError, extractNewsFromUrl, dedupeListByCollection } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Logo } from "@/components/Logo";
 
@@ -241,10 +242,12 @@ function AgendaForm({ initial, onDone }) {
 function AgendaTab() {
   const qc = useQueryClient();
   const [editing, setEditing] = useState(null);
-  const { data: items = [], isLoading } = useQuery({
+  const { data: rawItems = [], isLoading } = useQuery({
     queryKey: ["admin-agenda"],
     queryFn: async () => (await api.get("/agenda")).data,
   });
+  const items = dedupeListByCollection("agenda", Array.isArray(rawItems) ? rawItems : []);
+
   const remove = useMutation({
     mutationFn: (id) => api.delete(`/agenda/${id}`),
     onSuccess: () => {
@@ -255,21 +258,42 @@ function AgendaTab() {
     onError: (e) => toast.error("Gagal menghapus", { description: formatApiError(e.response?.data?.detail) }),
   });
 
+  const restoreDefaults = useMutation({
+    mutationFn: () => api.post("/agenda/restore"),
+    onSuccess: () => {
+      toast.success("Agenda bawaan berhasil dipulihkan & dirapikan");
+      qc.invalidateQueries({ queryKey: ["admin-agenda"] });
+      qc.invalidateQueries({ queryKey: ["agenda"] });
+    },
+    onError: (e) => toast.error("Gagal memulihkan agenda", { description: formatApiError(e.response?.data?.detail) }),
+  });
+
   return (
     <div data-testid="agenda-tab">
       {editing !== null ? (
         <AgendaForm initial={editing.id ? editing : null} onDone={() => setEditing(null)} />
       ) : (
-        <button onClick={() => setEditing({})} className="btn-accent mb-6" data-testid="agenda-add-button">
-          <Plus className="h-4 w-4" /> Tambah Agenda
-        </button>
+        <div className="mb-6 flex flex-wrap items-center gap-3">
+          <button onClick={() => setEditing({})} className="btn-accent" data-testid="agenda-add-button">
+            <Plus className="h-4 w-4" /> Tambah Agenda
+          </button>
+          <button
+            type="button"
+            disabled={restoreDefaults.isPending}
+            onClick={() => restoreDefaults.mutate()}
+            className="btn-ghost !px-4 !py-3 text-xs"
+            data-testid="agenda-restore-button"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> Pulihkan Agenda Bawaan
+          </button>
+        </div>
       )}
 
       {isLoading ? (
         <p className="mt-6 text-sm text-slate-500">Memuat agenda…</p>
       ) : (
         <div className="mt-6 space-y-4">
-          {(Array.isArray(items) ? items : []).map((it) => (
+          {items.map((it) => (
             <article key={it.id} className="rounded-3xl border border-navy/10 bg-white p-6" data-testid={`agenda-card-${it.id}`}>
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -307,10 +331,11 @@ function AgendaTab() {
 function DonationProjectsTab() {
   const qc = useQueryClient();
   const [editing, setEditing] = useState(null);
-  const { data: items = [], isLoading } = useQuery({
+  const { data: rawItems = [], isLoading } = useQuery({
     queryKey: ["admin-donation-projects"],
     queryFn: async () => (await api.get("/donation-projects")).data,
   });
+  const items = dedupeListByCollection("donationProjects", Array.isArray(rawItems) ? rawItems : []);
 
   const remove = useMutation({
     mutationFn: (id) => api.delete(`/donation-projects/${id}`),
@@ -322,21 +347,42 @@ function DonationProjectsTab() {
     onError: (e) => toast.error("Gagal menghapus", { description: formatApiError(e.response?.data?.detail) }),
   });
 
+  const restoreDefaults = useMutation({
+    mutationFn: () => api.post("/donation-projects/restore"),
+    onSuccess: () => {
+      toast.success("Program donasi bawaan berhasil dipulihkan & duplikat dibersihkan");
+      qc.invalidateQueries({ queryKey: ["admin-donation-projects"] });
+      qc.invalidateQueries({ queryKey: ["donation-projects"] });
+    },
+    onError: (e) => toast.error("Gagal memulihkan program donasi", { description: formatApiError(e.response?.data?.detail) }),
+  });
+
   return (
     <div data-testid="donation-projects-tab">
       {editing !== null ? (
         <DonationProjectForm initial={editing.id ? editing : null} onDone={() => setEditing(null)} />
       ) : (
-        <button onClick={() => setEditing({})} className="btn-accent mb-6" data-testid="project-add-button">
-          <Plus className="h-4 w-4" /> Tambah Program Donasi
-        </button>
+        <div className="mb-6 flex flex-wrap items-center gap-3">
+          <button onClick={() => setEditing({})} className="btn-accent" data-testid="project-add-button">
+            <Plus className="h-4 w-4" /> Tambah Program Donasi
+          </button>
+          <button
+            type="button"
+            disabled={restoreDefaults.isPending}
+            onClick={() => restoreDefaults.mutate()}
+            className="btn-ghost !px-4 !py-3 text-xs"
+            data-testid="project-restore-button"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> Kembalikan Program Bawaan
+          </button>
+        </div>
       )}
 
       {isLoading ? (
         <p className="mt-6 text-sm text-slate-500">Memuat program donasi…</p>
       ) : (
         <div className="mt-6 space-y-4">
-          {(Array.isArray(items) ? items : []).map((it) => (
+          {items.map((it) => (
             <article key={it.id} className="rounded-3xl border border-navy/10 bg-white p-6" data-testid={`admin-project-card-${it.id}`}>
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -488,7 +534,7 @@ function NewsTab() {
     queryFn: async () => (await api.get("/news")).data,
   });
 
-  const safeRaw = Array.isArray(rawItems) ? rawItems : [];
+  const safeRaw = dedupeListByCollection("news", Array.isArray(rawItems) ? rawItems : []);
   const items = safeRaw.slice().sort(
     (a, b) => (Number(a.order) || 1) - (Number(b.order) || 1) || new Date(b.created_at || 0) - new Date(a.created_at || 0)
   );
@@ -501,6 +547,16 @@ function NewsTab() {
       qc.invalidateQueries({ queryKey: ["news"] });
     },
     onError: (e) => toast.error("Gagal menghapus", { description: formatApiError(e.response?.data?.detail) }),
+  });
+
+  const restoreDefaults = useMutation({
+    mutationFn: () => api.post("/news/restore"),
+    onSuccess: () => {
+      toast.success("Berita bawaan berhasil dipulihkan & duplikat dibersihkan");
+      qc.invalidateQueries({ queryKey: ["admin-news"] });
+      qc.invalidateQueries({ queryKey: ["news"] });
+    },
+    onError: (e) => toast.error("Gagal memulihkan berita", { description: formatApiError(e.response?.data?.detail) }),
   });
 
   const handleQuickExtractAndSave = async (e) => {
@@ -649,11 +705,22 @@ function NewsTab() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-slate-500">Atau tambahkan / edit data liputan secara manual:</p>
-            <button onClick={() => setEditing({ order: 1 })} className="btn-ghost !px-4 !py-2 text-xs" data-testid="news-add-button">
-              <Plus className="h-3.5 w-3.5" /> Form Manual Lengkap
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={restoreDefaults.isPending}
+                onClick={() => restoreDefaults.mutate()}
+                className="btn-ghost !px-4 !py-2 text-xs"
+                data-testid="news-restore-button"
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Pulihkan Berita Bawaan
+              </button>
+              <button onClick={() => setEditing({ order: 1 })} className="btn-ghost !px-4 !py-2 text-xs" data-testid="news-add-button">
+                <Plus className="h-3.5 w-3.5" /> Form Manual Lengkap
+              </button>
+            </div>
           </div>
         </div>
       )}
