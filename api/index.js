@@ -408,35 +408,218 @@ function getKvConfig() {
   return null;
 }
 
-async function loadState() {
-  // 1. Check MongoDB
-  const mongoDb = await getMongoDb();
-  if (mongoDb) {
-    // Purge any legacy dummy messages in Mongo if present
+function normalizeUrlKey(u) {
+  return String(u || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\/(www\.)?/, "")
+    .replace(/\/+$/, "");
+}
+
+function donationKey(doc) {
+  return (
+    String(doc?.slug || "")
+      .trim()
+      .toLowerCase() ||
+    normalizeUrlKey(doc?.url) ||
+    String(doc?.title || doc?.id || "")
+      .trim()
+      .toLowerCase()
+  );
+}
+
+function newsKey(doc) {
+  return (
+    normalizeUrlKey(doc?.url) ||
+    String(doc?.title || doc?.id || "")
+      .trim()
+      .toLowerCase()
+  );
+}
+
+function agendaKey(doc) {
+  return `${String(doc?.category || "rutin")
+    .trim()
+    .toLowerCase()}::${String(doc?.title || doc?.id || "")
+    .trim()
+    .toLowerCase()}`;
+}
+
+function dedupeCollectionDocs(docs, keyFn) {
+  const seenKeys = new Set();
+  const seenIds = new Set();
+  const unique = [];
+  const duplicateMongoIds = [];
+
+  for (const doc of docs || []) {
+    if (!doc) continue;
+    const k = keyFn(doc);
+    const docId = String(doc.id || doc._id || "");
+    const titleKey = String(doc.title || "")
+      .trim()
+      .toLowerCase();
+
+    if ((k && seenKeys.has(k)) || (titleKey && seenKeys.has(`title:${titleKey}`)) || (docId && seenIds.has(docId))) {
+      if (doc._id) duplicateMongoIds.push(doc._id);
+      continue;
+    }
+    if (k) seenKeys.add(k);
+    if (titleKey) seenKeys.add(`title:${titleKey}`);
+    if (docId) seenIds.add(docId);
+    unique.push(doc);
+  }
+
+  return { unique, duplicateMongoIds };
+}
+
+function normalizeNewsOrders(newsList) {
+  const sorted = [...(newsList || [])].sort(
+    (a, b) =>
+      (Number(a.order) || 999) - (Number(b.order) || 999) ||
+      new Date(b.created_at || 0) - new Date(a.created_at || 0)
+  );
+  return sorted.map((item, idx) => ({
+    ...item,
+    order: idx + 1,
+  }));
+}
+
+let mongoInitLock = null;
+
+async function ensureMongoDefaultsAndClean(mongoDb, forceRestore = false) {
+  if (mongoInitLock && !forceRestore) {
+    await mongoInitLock.catch(() => {});
+  }
+
+  const run = async () => {
+    // 1. Purge legacy dummy messages
     await mongoDb
       .collection("contact_messages")
-      .deleteMany({ name: { $in: Array.from(LEGACY_DUMMY_NAMES) } })
+      .deleteMany({
+        $or: [
+          { name: { $in: Array.from(LEGACY_DUMMY_NAMES) } },
+          { id: { $in: Array.from(LEGACY_DUMMY_IDS) } },
+        ],
+      })
       .catch(() => {});
 
-    let [contacts, agenda, donations, news] = await Promise.all([
-      mongoDb.collection("contact_messages").find({}).sort({ created_at: -1 }).toArray(),
+    // 2. Check if one-time v2 default restoration has run
+    const metaCol = mongoDb.collection("system_meta");
+    const restoreMeta = forceRestore
+      ? null
+      : await metaCol.findOne({ id: "restore_defaults_v2" }).catch(() => null);
+
+    let [agenda, donations, news] = await Promise.all([
       mongoDb.collection("agenda_items").find({}).sort({ category: 1, order: 1 }).toArray(),
       mongoDb.collection("donation_projects").find({}).sort({ order: 1 }).toArray(),
       mongoDb.collection("news_items").find({}).sort({ order: 1, created_at: -1 }).toArray(),
     ]);
 
-    if (agenda.length === 0) {
-      await mongoDb.collection("agenda_items").insertMany(SEED_AGENDA.map((x) => ({ ...x })));
-      agenda = await mongoDb.collection("agenda_items").find({}).sort({ category: 1, order: 1 }).toArray();
+    // Deduplicate existing collections in MongoDB
+    const agDedupe = dedupeCollectionDocs(agenda, agendaKey);
+    if (agDedupe.duplicateMongoIds.length > 0) {
+      await mongoDb
+        .collection("agenda_items")
+        .deleteMany({ _id: { $in: agDedupe.duplicateMongoIds } })
+        .catch(() => {});
+      agenda = agDedupe.unique;
     }
-    if (donations.length === 0) {
-      await mongoDb.collection("donation_projects").insertMany(SEED_DONATION_PROJECTS.map((x) => ({ ...x })));
+
+    const donDedupe = dedupeCollectionDocs(donations, donationKey);
+    if (donDedupe.duplicateMongoIds.length > 0) {
+      await mongoDb
+        .collection("donation_projects")
+        .deleteMany({ _id: { $in: donDedupe.duplicateMongoIds } })
+        .catch(() => {});
+      donations = donDedupe.unique;
+    }
+
+    const newsDedupe = dedupeCollectionDocs(news, newsKey);
+    if (newsDedupe.duplicateMongoIds.length > 0) {
+      await mongoDb
+        .collection("news_items")
+        .deleteMany({ _id: { $in: newsDedupe.duplicateMongoIds } })
+        .catch(() => {});
+      news = newsDedupe.unique;
+    }
+
+    // Restore missing seed items on first v2 migration, forceRestore, or empty collection
+    const shouldRestoreDonations = !restoreMeta || forceRestore || donations.length === 0;
+    if (shouldRestoreDonations) {
+      const existingDonKeys = new Set(donations.map(donationKey));
+      for (const seedDon of SEED_DONATION_PROJECTS) {
+        if (!existingDonKeys.has(donationKey(seedDon))) {
+          await mongoDb
+            .collection("donation_projects")
+            .updateOne({ slug: seedDon.slug }, { $setOnInsert: { ...seedDon } }, { upsert: true })
+            .catch(() => {});
+        }
+      }
       donations = await mongoDb.collection("donation_projects").find({}).sort({ order: 1 }).toArray();
+      donations = dedupeCollectionDocs(donations, donationKey).unique;
     }
-    if (news.length === 0) {
-      await mongoDb.collection("news_items").insertMany(SEED_NEWS.map((x) => ({ ...x })));
+
+    const shouldRestoreNews = !restoreMeta || forceRestore || news.length === 0;
+    if (shouldRestoreNews) {
+      const existingNewsKeys = new Set(news.map(newsKey));
+      for (const seedItem of SEED_NEWS) {
+        if (!existingNewsKeys.has(newsKey(seedItem))) {
+          await mongoDb
+            .collection("news_items")
+            .updateOne({ id: seedItem.id }, { $setOnInsert: { ...seedItem } }, { upsert: true })
+            .catch(() => {});
+        }
+      }
       news = await mongoDb.collection("news_items").find({}).sort({ order: 1, created_at: -1 }).toArray();
+      news = dedupeCollectionDocs(news, newsKey).unique;
     }
+
+    const shouldRestoreAgenda = !restoreMeta || forceRestore || agenda.length === 0;
+    if (shouldRestoreAgenda) {
+      const existingAgendaKeys = new Set(agenda.map(agendaKey));
+      for (const seedAg of SEED_AGENDA) {
+        if (!existingAgendaKeys.has(agendaKey(seedAg))) {
+          await mongoDb
+            .collection("agenda_items")
+            .updateOne(
+              { title: seedAg.title, category: seedAg.category },
+              { $setOnInsert: { ...seedAg } },
+              { upsert: true }
+            )
+            .catch(() => {});
+        }
+      }
+      agenda = await mongoDb.collection("agenda_items").find({}).sort({ category: 1, order: 1 }).toArray();
+      agenda = dedupeCollectionDocs(agenda, agendaKey).unique;
+    }
+
+    if (!restoreMeta) {
+      await metaCol
+        .updateOne(
+          { id: "restore_defaults_v2" },
+          { $set: { id: "restore_defaults_v2", restored_at: new Date().toISOString() } },
+          { upsert: true }
+        )
+        .catch(() => {});
+    }
+
+    const contacts = await mongoDb.collection("contact_messages").find({}).sort({ created_at: -1 }).toArray();
+    return { contacts, agenda, donations, news };
+  };
+
+  mongoInitLock = run();
+  try {
+    return await mongoInitLock;
+  } finally {
+    mongoInitLock = null;
+  }
+}
+
+async function loadState() {
+  // 1. Check MongoDB
+  const mongoDb = await getMongoDb();
+  if (mongoDb) {
+    const { contacts, agenda, donations, news } = await ensureMongoDefaultsAndClean(mongoDb, false);
 
     const normalizeDoc = (doc) => {
       if (!doc) return doc;
@@ -453,7 +636,7 @@ async function loadState() {
         contact_messages: filterOutDummyContacts(contacts.map(normalizeDoc)),
         agenda_items: agenda.map(normalizeDoc),
         donation_projects: donations.map(normalizeDoc),
-        news_items: news.map(normalizeDoc),
+        news_items: normalizeNewsOrders(news.map(normalizeDoc)),
       },
     };
   }
@@ -470,19 +653,36 @@ async function loadState() {
         if (data && data.result) {
           const parsed = typeof data.result === "string" ? JSON.parse(data.result) : data.result;
           const defaults = getDefaultState();
+          let rawDonations =
+            Array.isArray(parsed.donation_projects) && parsed.donation_projects.length
+              ? parsed.donation_projects
+              : defaults.donation_projects;
+          if (!parsed.__restored_v2) {
+            const existingKeys = new Set(rawDonations.map(donationKey));
+            for (const sd of SEED_DONATION_PROJECTS) {
+              if (!existingKeys.has(donationKey(sd))) rawDonations.push({ ...sd });
+            }
+          }
           const state = {
+            __restored_v2: true,
             contact_messages: filterOutDummyContacts(parsed.contact_messages || []),
-            agenda_items: Array.isArray(parsed.agenda_items) && parsed.agenda_items.length ? parsed.agenda_items : defaults.agenda_items,
-            donation_projects:
-              Array.isArray(parsed.donation_projects) && parsed.donation_projects.length
-                ? parsed.donation_projects
-                : defaults.donation_projects,
-            news_items: Array.isArray(parsed.news_items) && parsed.news_items.length ? parsed.news_items : defaults.news_items,
+            agenda_items: dedupeCollectionDocs(
+              Array.isArray(parsed.agenda_items) && parsed.agenda_items.length ? parsed.agenda_items : defaults.agenda_items,
+              agendaKey
+            ).unique,
+            donation_projects: dedupeCollectionDocs(rawDonations, donationKey).unique,
+            news_items: normalizeNewsOrders(
+              dedupeCollectionDocs(
+                Array.isArray(parsed.news_items) && parsed.news_items.length ? parsed.news_items : defaults.news_items,
+                newsKey
+              ).unique
+            ),
           };
+          if (!parsed.__restored_v2) await saveKvState(kv, state);
           return { mode: "vercel-kv", kv, state };
         }
       }
-      const initial = getDefaultState();
+      const initial = { ...getDefaultState(), __restored_v2: true };
       await saveKvState(kv, initial);
       return { mode: "vercel-kv", kv, state: initial };
     } catch (err) {
@@ -507,22 +707,36 @@ async function loadState() {
       delete copy._id;
       return copy;
     };
+    let rawDonations =
+      Array.isArray(loaded?.donation_projects) && loaded.donation_projects.length > 0
+        ? loaded.donation_projects.map((x, i) => normalizeItem(x, "don", i))
+        : defaults.donation_projects;
+    if (!loaded?.__restored_v2) {
+      const existingKeys = new Set(rawDonations.map(donationKey));
+      for (const sd of SEED_DONATION_PROJECTS) {
+        if (!existingKeys.has(donationKey(sd))) rawDonations.push({ ...sd });
+      }
+    }
     global.__mpbFileState = {
+      __restored_v2: true,
       contact_messages: filterOutDummyContacts(
         Array.isArray(loaded?.contact_messages) ? loaded.contact_messages.map((x, i) => normalizeItem(x, "inq", i)) : []
       ),
-      agenda_items:
+      agenda_items: dedupeCollectionDocs(
         Array.isArray(loaded?.agenda_items) && loaded.agenda_items.length > 0
           ? loaded.agenda_items.map((x, i) => normalizeItem(x, "ag", i))
           : defaults.agenda_items,
-      donation_projects:
-        Array.isArray(loaded?.donation_projects) && loaded.donation_projects.length > 0
-          ? loaded.donation_projects.map((x, i) => normalizeItem(x, "don", i))
-          : defaults.donation_projects,
-      news_items:
-        Array.isArray(loaded?.news_items) && loaded.news_items.length > 0
-          ? loaded.news_items.map((x, i) => normalizeItem(x, "news", i))
-          : defaults.news_items,
+        agendaKey
+      ).unique,
+      donation_projects: dedupeCollectionDocs(rawDonations, donationKey).unique,
+      news_items: normalizeNewsOrders(
+        dedupeCollectionDocs(
+          Array.isArray(loaded?.news_items) && loaded.news_items.length > 0
+            ? loaded.news_items.map((x, i) => normalizeItem(x, "news", i))
+            : defaults.news_items,
+          newsKey
+        ).unique
+      ),
     };
     saveFileState(global.__mpbFileState);
   }
@@ -583,7 +797,7 @@ async function persistCollectionChange(ctx, collectionName, action, itemOrId, up
     }
     if (action === "delete") {
       const filter = buildIdFilter(itemOrId);
-      const res = await col.deleteOne(filter);
+      const res = await col.deleteMany(filter);
       return res.deletedCount > 0;
     }
     if (action === "shift_news_orders") {
@@ -1264,6 +1478,23 @@ module.exports = async function handler(req, res) {
     }
 
     // 5. Agenda Kegiatan
+    if (subpath === "/agenda/restore" && method === "POST") {
+      requireAdmin(req);
+      if (ctx.mode === "mongodb" && ctx.mongoDb) {
+        await ensureMongoDefaultsAndClean(ctx.mongoDb, true);
+        const refreshed = await loadState();
+        return sendJson(res, 200, refreshed.state.agenda_items);
+      }
+      const existingKeys = new Set(ctx.state.agenda_items.map(agendaKey));
+      for (const sd of SEED_AGENDA) {
+        if (!existingKeys.has(agendaKey(sd))) ctx.state.agenda_items.push({ ...sd });
+      }
+      ctx.state.agenda_items = dedupeCollectionDocs(ctx.state.agenda_items, agendaKey).unique;
+      if (ctx.mode === "vercel-kv") await saveKvState(ctx.kv, ctx.state);
+      else saveFileState(ctx.state);
+      return sendJson(res, 200, ctx.state.agenda_items);
+    }
+
     if (subpath === "/agenda") {
       if (method === "GET") {
         const sorted = [...ctx.state.agenda_items].sort(
@@ -1285,6 +1516,11 @@ module.exports = async function handler(req, res) {
           highlights: Array.isArray(body.highlights) ? body.highlights : [],
           order: Number(body.order) || 1,
         };
+        const existing = ctx.state.agenda_items.find((x) => agendaKey(x) === agendaKey(newItem));
+        if (existing) {
+          const updated = await persistCollectionChange(ctx, "agenda_items", "update", existing.id, newItem);
+          return sendJson(res, 200, updated || existing);
+        }
         await persistCollectionChange(ctx, "agenda_items", "insert", newItem);
         return sendJson(res, 201, newItem);
       }
@@ -1301,13 +1537,29 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 200, updated);
       }
       if (method === "DELETE") {
-        const deleted = await persistCollectionChange(ctx, "agenda_items", "delete", itemId);
-        if (!deleted) return sendJson(res, 404, { detail: "Agenda tidak ditemukan" });
+        await persistCollectionChange(ctx, "agenda_items", "delete", itemId);
         return sendJson(res, 200, { ok: true });
       }
     }
 
     // 6. Program Donasi
+    if (subpath === "/donation-projects/restore" && method === "POST") {
+      requireAdmin(req);
+      if (ctx.mode === "mongodb" && ctx.mongoDb) {
+        await ensureMongoDefaultsAndClean(ctx.mongoDb, true);
+        const refreshed = await loadState();
+        return sendJson(res, 200, refreshed.state.donation_projects);
+      }
+      const existingKeys = new Set(ctx.state.donation_projects.map(donationKey));
+      for (const sd of SEED_DONATION_PROJECTS) {
+        if (!existingKeys.has(donationKey(sd))) ctx.state.donation_projects.push({ ...sd });
+      }
+      ctx.state.donation_projects = dedupeCollectionDocs(ctx.state.donation_projects, donationKey).unique;
+      if (ctx.mode === "vercel-kv") await saveKvState(ctx.kv, ctx.state);
+      else saveFileState(ctx.state);
+      return sendJson(res, 200, ctx.state.donation_projects);
+    }
+
     if (subpath === "/donation-projects") {
       if (method === "GET") {
         const sorted = [...ctx.state.donation_projects].sort(
@@ -1336,6 +1588,11 @@ module.exports = async function handler(req, res) {
           highlights: Array.isArray(body.highlights) ? body.highlights : [],
           order: Number(body.order) || 1,
         };
+        const existing = ctx.state.donation_projects.find((x) => donationKey(x) === donationKey(newItem));
+        if (existing) {
+          const updated = await persistCollectionChange(ctx, "donation_projects", "update", existing.id, newItem);
+          return sendJson(res, 200, updated || existing);
+        }
         await persistCollectionChange(ctx, "donation_projects", "insert", newItem);
         return sendJson(res, 201, newItem);
       }
@@ -1352,13 +1609,31 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 200, updated);
       }
       if (method === "DELETE") {
-        const deleted = await persistCollectionChange(ctx, "donation_projects", "delete", itemId);
-        if (!deleted) return sendJson(res, 404, { detail: "Program donasi tidak ditemukan" });
+        await persistCollectionChange(ctx, "donation_projects", "delete", itemId);
         return sendJson(res, 200, { ok: true });
       }
     }
 
     // 7. Berita & Media
+    if (subpath === "/news/restore" && method === "POST") {
+      requireAdmin(req);
+      if (ctx.mode === "mongodb" && ctx.mongoDb) {
+        await ensureMongoDefaultsAndClean(ctx.mongoDb, true);
+        const refreshed = await loadState();
+        return sendJson(res, 200, refreshed.state.news_items);
+      }
+      const existingKeys = new Set(ctx.state.news_items.map(newsKey));
+      for (const sd of SEED_NEWS) {
+        if (!existingKeys.has(newsKey(sd))) ctx.state.news_items.push({ ...sd });
+      }
+      ctx.state.news_items = normalizeNewsOrders(
+        dedupeCollectionDocs(ctx.state.news_items, newsKey).unique
+      );
+      if (ctx.mode === "vercel-kv") await saveKvState(ctx.kv, ctx.state);
+      else saveFileState(ctx.state);
+      return sendJson(res, 200, ctx.state.news_items);
+    }
+
     if (subpath === "/news/extract" && method === "POST") {
       requireAdmin(req);
       const body = await parseJsonBody(req);
@@ -1402,6 +1677,18 @@ module.exports = async function handler(req, res) {
           order: Number(data.order) || 1,
           created_at: new Date().toISOString(),
         };
+        const existing = ctx.state.news_items.find(
+          (x) =>
+            newsKey(x) === newsKey(newItem) ||
+            String(x.title || "").trim().toLowerCase() === newItem.title.toLowerCase()
+        );
+        if (existing) {
+          const updated = await persistCollectionChange(ctx, "news_items", "update", existing.id, {
+            ...newItem,
+            id: existing.id,
+          });
+          return sendJson(res, 200, updated || existing);
+        }
         await persistCollectionChange(ctx, "news_items", "insert", newItem);
         return sendJson(res, 201, newItem);
       }
@@ -1418,8 +1705,7 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 200, updated);
       }
       if (method === "DELETE") {
-        const deleted = await persistCollectionChange(ctx, "news_items", "delete", itemId);
-        if (!deleted) return sendJson(res, 404, { detail: "Berita tidak ditemukan" });
+        await persistCollectionChange(ctx, "news_items", "delete", itemId);
         return sendJson(res, 200, { ok: true });
       }
     }

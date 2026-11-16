@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Newspaper, ArrowUpRight, Calendar, Sparkles } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, dedupeListByCollection } from "@/lib/api";
 import { NEWS_FALLBACK } from "@/lib/data";
 import { Reveal, SectionHeading } from "@/components/Reveal";
 
@@ -15,7 +15,10 @@ export const News = () => {
     retry: 1,
   });
 
-  const rawList = Array.isArray(apiNews) && apiNews.length ? apiNews : NEWS_FALLBACK;
+  const rawList = dedupeListByCollection(
+    "news",
+    Array.isArray(apiNews) && apiNews.length ? apiNews : NEWS_FALLBACK
+  );
   const items = rawList.slice().sort((a, b) => {
     const diff = (Number(a.order) || 1) - (Number(b.order) || 1);
     if (diff !== 0) return diff;

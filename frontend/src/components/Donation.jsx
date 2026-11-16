@@ -16,7 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
-import { api } from "@/lib/api";
+import { api, dedupeListByCollection } from "@/lib/api";
 import { DONATION, DONATION_PROJECTS_FALLBACK, SITE, buildWhatsAppUrl } from "@/lib/data";
 import { Reveal, SectionHeading } from "@/components/Reveal";
 
@@ -42,7 +42,10 @@ export const Donation = () => {
     retry: 1,
   });
 
-  const projects = (Array.isArray(apiProjects) && apiProjects.length ? apiProjects : DONATION_PROJECTS_FALLBACK)
+  const projects = dedupeListByCollection(
+    "donationProjects",
+    Array.isArray(apiProjects) && apiProjects.length ? apiProjects : DONATION_PROJECTS_FALLBACK
+  )
     .slice()
     .sort((a, b) => (a.order || 0) - (b.order || 0));
 
